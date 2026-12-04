@@ -1,4 +1,4 @@
-# Kolapata Pay — Backend (Boss's part)
+# Kolapata Pay — Backend (Md. Tahmidul Alam Ahad)
 
 The fictional payment system from the CHA-BAGAN OPS AI hackathon story.
 **Boss = backend/API. Ahammad = UI/frontend.** The other two friends build the
