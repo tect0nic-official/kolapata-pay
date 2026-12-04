@@ -204,3 +204,34 @@ export async function triggerLoad(
     failed: (counts["503"] ?? 0) + (counts["ERR"] ?? 0),
   };
 }
+
+/**
+ * Send the latest emitted fixture to the AI commander.
+ * Backend contract: POST /admin/send-to-ai (no body) reads
+ * fixtures/scenario-Kolapata.compact.json and POSTs it to the
+ * commander at POST /scenarios/Kolapata/run. Returns what the
+ * commander answered. No mock branch on purpose: in mock mode
+ * there is no real fixture, so the button is hidden instead
+ * of faking a send (see DemoPanel).
+ */
+export async function sendToAi(): Promise<{
+  sent: boolean;
+  commander_status?: number;
+  commander_url?: string;
+  fixture_bytes?: number;
+  commander_body?: string;
+  message?: string;
+}> {
+  if (USE_MOCK) {
+    return { sent: false, message: "Mock mode — live backend lagbe" };
+  }
+  return req<{
+    sent: boolean;
+    commander_status?: number;
+    commander_url?: string;
+    fixture_bytes?: number;
+    commander_body?: string;
+  }>("/admin/send-to-ai", {
+    method: "POST",
+  });
+}
