@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/KolapataPay.Api/KolapataPay.Api.csproj" />
+    <Project Path="src/KolapataPay.Application/KolapataPay.Application.csproj" />
+    <Project Path="src/KolapataPay.Domain/KolapataPay.Domain.csproj" />
+    <Project Path="src/KolapataPay.Infrastructure/KolapataPay.Infrastructure.csproj" />
+  </Folder>
+</Solution>
