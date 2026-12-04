@@ -28,6 +28,13 @@ builder.Services.AddScoped<ListPaymentsUseCase>();
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
+// "Send to AI" (POST /admin/send-to-ai): HttpClient for the commander ingestion call.
+// Direct connection, never via a proxy: the commander is a peer service
+// (local stub in tests, the VPS in the demo), not a public web host.
+builder.Services.AddHttpClient("commander", c => c.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseProxy = false });
+builder.Services.AddScoped<CommanderForwarder>();
+
 // Emitter auto-write: fixtures/scenario-Kolapata.compact.json every 5 seconds.
 builder.Services.AddHostedService<EmitterSnapshotService>();
 
