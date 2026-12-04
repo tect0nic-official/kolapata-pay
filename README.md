@@ -57,7 +57,7 @@ The one-click commander fixture is written to
 `src/KolapataPay.Api/fixtures/scenario-Kolapata.compact.json` (every 5 s).
 Delete `data/` + `fixtures/` for a clean run.
 
-## API (9 endpoints, Unified Contract)
+## API (10 endpoints, Unified Contract)
 
 | Method | Path | Result |
 |---|---|---|
@@ -67,6 +67,7 @@ Delete `data/` + `fixtures/` for a clean run.
 | `POST` | `/payments/{id}/refund` | 200 status `REFUNDED` (reverse double-entry); not CAPTURED → 409 `INVALID_STATE` |
 | `GET` / `POST` | `/admin/config` | GET the config (`ledger_pool_size`, `ledger_delay_ms`); POST `{"ledger_pool_size": 20, "author": "boss"}` flips it and emits a config Revision |
 | `POST` | `/admin/load` | Fire a burst from the backend: `{"count": 200, "amount": 10, "concurrency": 50}` → `{"requested": 200, "completed": 200, "status_counts": {"201": 160, "503": 40}, "elapsed_ms": 7220}` |
+| `POST` | `/admin/send-to-ai` | **"Send to AI" button:** POSTs the latest emitted compact fixture to the commander (`POST /scenarios/Kolapata/run`) so the AI opens an incident from live traffic. No body. 200 `{sent, commander_status, commander_url, fixture_bytes, commander_body}` / 404 `FIXTURE_NOT_FOUND` (no fixture yet — retry in a few seconds) / 502 `COMMANDER_UNREACHABLE` / `COMMANDER_TIMEOUT` / `COMMANDER_REJECTED`. Commander base URL: env `COMMANDER_BASE_URL`, else `KolapataPay:CommanderBaseUrl` (default `http://160.25.5.64:8080`) |
 | `GET` | `/health` | 200 `{"status": "ok"\|"degraded", "services": {"gateway-edge": "ok", "payments-api": "ok", "ledger-service": "ok"\|"degraded"}}` — ledger-service is "degraded" while its pool is saturated |
 | `GET` | `/metrics.json` | JSON for the dashboard: `{total_requests, success, errors, error_rate, success_pct, error_503_pct, avg_latency_ms, window_seconds}` |
 | `GET` | `/metrics` | Prometheus/OpenMetrics text: `kolapata_requests_total`, `kolapata_errors_total`, `kolapata_pool_max_connections`, `kolapata_pool_in_use` |
@@ -176,7 +177,9 @@ traffic and are not emitted — they would dilute the edge error rate.)
 `fixtures/scenario-Kolapata.compact.json` every 5 seconds — all 5 shapes in
 one file (observations/metrics/logs/spans from the last 5 minutes; ALL config
 revisions ever, so the flip is never lost). The commander run is just that
-file into `POST /scenarios/{id}/run`. Check the file's timestamp before the
+file into `POST /scenarios/{id}/run` — or one click on the demo dashboard's
+"Send to AI" button, which calls `POST /admin/send-to-ai` (it POSTs the file
+for you; the button needs no curl). Check the file's timestamp before the
 run: if it is older than ~10 s, the emitter stopped — look at the API log.
 
 Verified on this machine (fresh DB, pool 20, 200-burst): **160×201 + 40×503
