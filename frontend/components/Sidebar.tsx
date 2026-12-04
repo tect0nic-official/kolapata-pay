@@ -8,6 +8,7 @@ import {
   IconGrid,
   IconHelp,
   IconSend,
+  IconSidebar,
 } from "./Icons";
 
 const GROUPS: Array<{
@@ -15,15 +16,15 @@ const GROUPS: Array<{
   items: Array<{ href: string; label: string; icon: typeof IconGrid; exact?: boolean }>;
 }> = [
   {
-    label: "Overview",
+    label: "Monitor",
     items: [{ href: "/dashboard", label: "Live dashboard", icon: IconActivity }],
   },
   {
-    label: "Payments",
-    items: [{ href: "/payments", label: "All payments", icon: IconCard }],
+    label: "Catalog",
+    items: [{ href: "/payments", label: "Payments", icon: IconCard }],
   },
   {
-    label: "Pay",
+    label: "Checkout",
     items: [{ href: "/pay", label: "New payment", icon: IconSend }],
   },
 ];
@@ -36,6 +37,7 @@ export default function Sidebar() {
 
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-5 md:flex">
+      <div className="flex items-center justify-between">
       <Link href="/dashboard" className="flex items-center gap-2.5 px-2">
         <span
           aria-hidden
@@ -47,14 +49,22 @@ export default function Sidebar() {
           Kolapata Pay
         </span>
       </Link>
+      <button
+        type="button"
+        aria-label="Collapse sidebar"
+        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+      >
+        <IconSidebar width={16} height={16} />
+      </button>
+      </div>
 
-      <nav aria-label="Primary" className="mt-8 flex-1 space-y-6 overflow-y-auto">
+      <nav aria-label="Primary" className="mt-7 flex-1 space-y-6 overflow-y-auto">
         {GROUPS.map((g) => (
           <div key={g.label}>
             <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               {g.label}
             </p>
-            <div className="mt-2 space-y-0.5">
+            <div className="mt-1.5 space-y-0.5">
               {g.items.map((it) => {
                 const active = isActive(it.href);
                 const Icon = it.icon;
@@ -63,7 +73,7 @@ export default function Sidebar() {
                     key={it.href}
                     href={it.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    className={`flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                       active
                         ? "bg-indigo-50 text-indigo-700"
                         : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -81,7 +91,7 @@ export default function Sidebar() {
 
       <a
         href="#help"
-        className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+        className="mt-2 flex items-center gap-3 rounded-lg border-t border-slate-100 px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
       >
         <IconHelp className="text-slate-400" />
         Help

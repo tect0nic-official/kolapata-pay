@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Payment } from "../lib/types";
-import { IconChevronLeft, IconChevronRight, IconSearch } from "./Icons";
+import { IconCard, IconChevronLeft, IconChevronRight, IconClock, IconSearch, IconTag, IconUser, IconWallet } from "./Icons";
 import StatusBadge from "./StatusBadge";
 
 export function formatTime(iso: string): string {
@@ -65,7 +65,8 @@ export default function PaymentTable({ payments }: { payments: Payment[] }) {
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <h2 className="text-base font-semibold text-slate-900">Payments list</h2>
         <div className="relative w-full max-w-xs">
           <IconSearch
             width={16}
@@ -79,45 +80,61 @@ export default function PaymentTable({ payments }: { payments: Payment[] }) {
               setQuery(e.target.value);
               setPage(1);
             }}
-            placeholder="Search payments"
+            placeholder="Search…"
             aria-label="Search payments"
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+            className="w-full rounded-full border border-slate-200 bg-white py-2 pl-9 pr-4 text-sm outline-none placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
           />
         </div>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50/70 text-xs font-medium uppercase tracking-wider text-slate-400">
+          <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             <tr>
-              <th className="px-5 py-3">Payer</th>
-              <th className="px-5 py-3">Payee</th>
-              <th className="px-5 py-3">Time</th>
-              <th className="px-5 py-3 text-right">Amount</th>
-              <th className="px-5 py-3">Status</th>
-              <th className="px-5 py-3">Action</th>
+              <th className="w-10 py-3 pl-5">
+                <input type="checkbox" aria-label="Select all" className="h-4 w-4 rounded border-slate-300 accent-indigo-600" />
+              </th>
+              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconCard width={13} height={13} />Payer</span></th>
+              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconUser width={13} height={13} />Payee</span></th>
+              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconClock width={13} height={13} />Time</span></th>
+              <th className="px-4 py-3 text-right"><span className="inline-flex items-center gap-1.5"><IconWallet width={13} height={13} />Amount</span></th>
+              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconTag width={13} height={13} />Status</span></th>
+              <th className="px-4 py-3 pr-5 text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((p) => (
               <tr key={p.id} className="transition-colors hover:bg-slate-50/80">
-                <td className="px-5 py-3">
+                <td className="py-3 pl-5">
+                  <input type="checkbox" aria-label={`Select ${p.id}`} className="h-4 w-4 rounded border-slate-300 accent-indigo-600" />
+                </td>
+                <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <Avatar name={p.payer_account} />
-                    <span className="font-mono text-xs text-slate-700">{p.payer_account}</span>
+                    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                      <IconCard width={16} height={16} />
+                    </span>
+                    <div className="leading-tight">
+                      <div className="font-mono text-xs font-medium text-slate-800">{p.payer_account}</div>
+                      <div className="text-[11px] text-slate-400">{p.method}</div>
+                    </div>
                   </div>
                 </td>
-                <td className="px-5 py-3 font-mono text-xs text-slate-600">{p.payee_account}</td>
-                <td className="whitespace-nowrap px-5 py-3 text-slate-500">
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <Avatar name={p.payee_account} />
+                    <span className="font-mono text-xs text-slate-600">{p.payee_account}</span>
+                  </div>
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-slate-500">
                   {formatTime(p.created_at)}
                 </td>
-                <td className="px-5 py-3 text-right font-semibold tabular-nums text-slate-900">
+                <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
                   {formatAmount(p.amount)}
                 </td>
-                <td className="px-5 py-3">
+                <td className="px-4 py-3">
                   <StatusBadge status={p.status} />
                 </td>
-                <td className="px-5 py-3">
+                <td className="px-4 py-3 pr-5 text-right">
                   <Link
                     href={`/payments/${p.id}`}
                     className="font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
@@ -129,7 +146,7 @@ export default function PaymentTable({ payments }: { payments: Payment[] }) {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-5 py-10 text-center text-slate-400">
+                <td colSpan={7} className="px-5 py-10 text-center text-slate-400">
                   No payments match your search.
                 </td>
               </tr>

@@ -1,7 +1,0 @@
-bin/
-obj/
-data/
-fixtures/
-.vs/
-.git/
-*.user

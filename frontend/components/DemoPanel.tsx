@@ -7,7 +7,7 @@ import { ApiError, getConfig, isMockMode, sendToAi, setPoolSize } from "../lib/a
  * Demo control panel — pool size switch.
  * Calls POST /admin/config with {ledger_pool_size} (never pool_size).
  * "Send to AI" posts the latest emitted fixture to the commander
- * via POST /admin/send-to-ai (live mode only).
+ * via POST /admin/send-to-ai (mock mode shows a friendly stub).
  */
 export default function DemoPanel({ onPoolChange }: { onPoolChange?: (n: number) => void }) {
   const [pool, setPool] = useState<number | null>(null);
@@ -57,6 +57,12 @@ export default function DemoPanel({ onPoolChange }: { onPoolChange?: (n: number)
     setError(null);
     setAiMsg(null);
     setAiSent(false);
+    if (isMockMode()) {
+      setAiSent(true);
+      setAiMsg("Mock: would POST the live fixture to the commander.");
+      setBusy(false);
+      return;
+    }
     try {
       const r = await sendToAi();
       if (r.sent) {
@@ -113,15 +119,13 @@ export default function DemoPanel({ onPoolChange }: { onPoolChange?: (n: number)
         >
           Refresh
         </button>
-        {!isMockMode() && (
-          <button
-            onClick={sendToAiNow}
-            disabled={busy}
-            className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Send to AI
-          </button>
-        )}
+        <button
+          onClick={sendToAiNow}
+          disabled={busy}
+          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Send to AI
+        </button>
       </div>
 
       {error && (

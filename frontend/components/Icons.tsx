@@ -54,3 +54,21 @@ export const IconChevronLeft = (p: P) => (
 export const IconChevronRight = (p: P) => (
   <Svg {...p}><path d="m9 18 6-6-6-6" /></Svg>
 );
+export const IconFilter = (p: P) => (
+  <Svg {...p}><path d="M4 6h10" /><path d="M18 6h2" /><circle cx="16" cy="6" r="2" /><path d="M4 12h2" /><path d="M10 12h10" /><circle cx="8" cy="12" r="2" /><path d="M4 18h10" /><path d="M18 18h2" /><circle cx="16" cy="18" r="2" /></Svg>
+);
+export const IconSidebar = (p: P) => (
+  <Svg {...p}><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M9 4v16" /></Svg>
+);
+export const IconUser = (p: P) => (
+  <Svg {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></Svg>
+);
+export const IconClock = (p: P) => (
+  <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Svg>
+);
+export const IconTag = (p: P) => (
+  <Svg {...p}><path d="M3 12V4h8l10 10-8 8L3 12Z" /><circle cx="7.5" cy="8.5" r="1" /></Svg>
+);
+export const IconWallet = (p: P) => (
+  <Svg {...p}><path d="M3 7a2 2 0 0 1 2-2h13v4" /><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M16 13.5h2" /></Svg>
+);
