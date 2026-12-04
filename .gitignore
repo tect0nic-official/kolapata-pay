@@ -1,0 +1,18 @@
+## .NET build outputs
+bin/
+obj/
+out/
+
+## Runtime data (generated on run — never commit)
+src/KolapataPay.Api/data/
+src/KolapataPay.Api/fixtures/
+
+## Visual Studio / VS Code
+.vs/
+*.user
+*.suo
+.vscode/
+
+## OS
+.DS_Store
+Thumbs.db
