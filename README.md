@@ -57,7 +57,7 @@ The one-click commander fixture is written to
 `src/KolapataPay.Api/fixtures/scenario-Kolapata.compact.json` (every 5 s).
 Delete `data/` + `fixtures/` for a clean run.
 
-## API (9 endpoints, Unified Contract)
+## API (10 endpoints, Unified Contract)
 
 | Method | Path | Result |
 |---|---|---|
@@ -70,6 +70,7 @@ Delete `data/` + `fixtures/` for a clean run.
 | `GET` | `/health` | 200 `{"status": "ok"\|"degraded", "services": {"gateway-edge": "ok", "payments-api": "ok", "ledger-service": "ok"\|"degraded"}}` — ledger-service is "degraded" while its pool is saturated |
 | `GET` | `/metrics.json` | JSON for the dashboard: `{total_requests, success, errors, error_rate, success_pct, error_503_pct, avg_latency_ms, window_seconds}` |
 | `GET` | `/metrics` | Prometheus/OpenMetrics text: `kolapata_requests_total`, `kolapata_errors_total`, `kolapata_pool_max_connections`, `kolapata_pool_in_use` |
+| `POST` | `/admin/send-to-ai` | 200 `{"sent": true, ...}` — sends the latest compact fixture to the commander (`POST /scenarios/Kolapata/run`); the dashboard's "Send to AI" button calls this |
 
 CORS is open (the frontend runs on another origin). Every response carries
 `X-Trace-Id`, and the same id appears inside error bodies and the emitted logs.
@@ -176,7 +177,8 @@ traffic and are not emitted — they would dilute the edge error rate.)
 `fixtures/scenario-Kolapata.compact.json` every 5 seconds — all 5 shapes in
 one file (observations/metrics/logs/spans from the last 5 minutes; ALL config
 revisions ever, so the flip is never lost). The commander run is just that
-file into `POST /scenarios/{id}/run`. Check the file's timestamp before the
+file into `POST /scenarios/{id}/run` — or one click on "Send to AI" on the
+dashboard. Check the file's timestamp before the
 run: if it is older than ~10 s, the emitter stopped — look at the API log.
 
 Verified on this machine (fresh DB, pool 20, 200-burst): **160×201 + 40×503
