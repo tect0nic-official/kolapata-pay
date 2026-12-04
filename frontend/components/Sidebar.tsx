@@ -7,7 +7,6 @@ import {
   IconCard,
   IconGrid,
   IconHelp,
-  IconSend,
   IconSidebar,
 } from "./Icons";
 
@@ -21,11 +20,7 @@ const GROUPS: Array<{
   },
   {
     label: "Catalog",
-    items: [{ href: "/payments", label: "Payments", icon: IconCard }],
-  },
-  {
-    label: "Checkout",
-    items: [{ href: "/pay", label: "New payment", icon: IconSend }],
+    items: [{ href: "/payments", label: "Incidents", icon: IconCard }],
   },
 ];
 

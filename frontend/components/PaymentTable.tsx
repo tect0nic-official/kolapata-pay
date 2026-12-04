@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import type { Payment } from "../lib/types";
-import { IconCard, IconChevronLeft, IconChevronRight, IconClock, IconSearch, IconTag, IconUser, IconWallet } from "./Icons";
+import { incidentUrl } from "../lib/api";
+import type { Incident } from "../lib/types";
+import { IconAlert, IconCard, IconChevronLeft, IconChevronRight, IconClock, IconSearch, IconTag, IconUser } from "./Icons";
 import StatusBadge from "./StatusBadge";
 
 export function formatTime(iso: string): string {
@@ -15,14 +15,10 @@ export function formatTime(iso: string): string {
   });
 }
 
-export function formatAmount(amount: number): string {
-  return `৳${amount.toLocaleString("en-GB")}`;
-}
-
 const PAGE_SIZE = 10;
 
 function Avatar({ name }: { name: string }) {
-  const letter = (name.replace(/^acc-/, "")[0] ?? "?").toUpperCase();
+  const letter = (name[0] ?? "?").toUpperCase();
   return (
     <span
       aria-hidden
@@ -33,32 +29,32 @@ function Avatar({ name }: { name: string }) {
   );
 }
 
-/** Presentation only — takes data as props, never calls the API.
+/** Incident catalog table. Presentation only — takes data as props, never calls the API.
  *  Search + pagination are local to the rows it is given. */
-export default function PaymentTable({ payments }: { payments: Payment[] }) {
+export default function PaymentTable({ incidents }: { incidents: Incident[] }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return payments;
-    return payments.filter((p) =>
-      [p.id, p.payer_account, p.payee_account, p.status, p.method, String(p.amount)]
+    if (!q) return incidents;
+    return incidents.filter((p) =>
+      [p.id, p.service, p.status]
         .join(" ")
         .toLowerCase()
         .includes(q),
     );
-  }, [payments, query]);
+  }, [incidents, query]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
   const start = (current - 1) * PAGE_SIZE;
   const rows = filtered.slice(start, start + PAGE_SIZE);
 
-  if (payments.length === 0) {
+  if (incidents.length === 0) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 shadow-sm">
-        No payments yet. Send one from the checkout page.
+        No incidents yet. Click Send to AI on the dashboard.
       </div>
     );
   }
@@ -66,7 +62,7 @@ export default function PaymentTable({ payments }: { payments: Payment[] }) {
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-        <h2 className="text-base font-semibold text-slate-900">Payments list</h2>
+        <h2 className="text-base font-semibold text-slate-900">Incidents list</h2>
         <div className="relative w-full max-w-xs">
           <IconSearch
             width={16}
@@ -81,7 +77,7 @@ export default function PaymentTable({ payments }: { payments: Payment[] }) {
               setPage(1);
             }}
             placeholder="Search…"
-            aria-label="Search payments"
+            aria-label="Search incidents"
             className="w-full rounded-full border border-slate-200 bg-white py-2 pl-9 pr-4 text-sm outline-none placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
           />
         </div>
@@ -94,11 +90,11 @@ export default function PaymentTable({ payments }: { payments: Payment[] }) {
               <th className="w-10 py-3 pl-5">
                 <input type="checkbox" aria-label="Select all" className="h-4 w-4 rounded border-slate-300 accent-indigo-600" />
               </th>
-              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconCard width={13} height={13} />Payer</span></th>
-              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconUser width={13} height={13} />Payee</span></th>
-              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconClock width={13} height={13} />Time</span></th>
-              <th className="px-4 py-3 text-right"><span className="inline-flex items-center gap-1.5"><IconWallet width={13} height={13} />Amount</span></th>
+              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconCard width={13} height={13} />Incident</span></th>
+              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconUser width={13} height={13} />Service</span></th>
+              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconAlert width={13} height={13} />Severity</span></th>
               <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconTag width={13} height={13} />Status</span></th>
+              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconClock width={13} height={13} />Created</span></th>
               <th className="px-4 py-3 pr-5 text-right">Action</th>
             </tr>
           </thead>
@@ -114,40 +110,42 @@ export default function PaymentTable({ payments }: { payments: Payment[] }) {
                       <IconCard width={16} height={16} />
                     </span>
                     <div className="leading-tight">
-                      <div className="font-mono text-xs font-medium text-slate-800">{p.payer_account}</div>
-                      <div className="text-[11px] text-slate-400">{p.method}</div>
+                      <div className="font-mono text-xs font-medium text-slate-800">{p.id}</div>
+                      <div className="text-[11px] text-slate-400">{p.scenario}</div>
                     </div>
                   </div>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
-                    <Avatar name={p.payee_account} />
-                    <span className="font-mono text-xs text-slate-600">{p.payee_account}</span>
+                    <Avatar name={p.service} />
+                    <span className="font-mono text-xs text-slate-600">{p.service}</span>
                   </div>
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-slate-500">
-                  {formatTime(p.created_at)}
-                </td>
-                <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
-                  {formatAmount(p.amount)}
+                <td className="px-4 py-3">
+                  <StatusBadge status={p.severity} />
                 </td>
                 <td className="px-4 py-3">
                   <StatusBadge status={p.status} />
                 </td>
+                <td className="whitespace-nowrap px-4 py-3 text-slate-500">
+                  {formatTime(p.created_at)}
+                </td>
                 <td className="px-4 py-3 pr-5 text-right">
-                  <Link
-                    href={`/payments/${p.id}`}
+                  <a
+                    href={incidentUrl(p.id)}
+                    target="_blank"
+                    rel="noreferrer"
                     className="font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
                   >
                     View
-                  </Link>
+                  </a>
                 </td>
               </tr>
             ))}
             {rows.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-5 py-10 text-center text-slate-400">
-                  No payments match your search.
+                  No incidents match your search.
                 </td>
               </tr>
             )}

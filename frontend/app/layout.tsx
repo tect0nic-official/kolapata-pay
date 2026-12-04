@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import ModeToggle from "../components/ModeToggle";
 import Sidebar from "../components/Sidebar";
 
 const geistSans = Geist({
@@ -17,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Kolapata Pay — Live Dashboard",
   description:
-    "Kolapata Pay — fictional payments platform. Live metrics, payments, and load demo.",
+    "Kolapata Pay — fictional payments platform. Live incidents, service health, and AI incident commander demo.",
 };
 
 /** Root layout — <html>/<body> plus the dashboard shell: sidebar left,
@@ -51,7 +50,6 @@ export default function RootLayout({
                 Admin
               </span>
               <div className="flex items-center gap-2">
-                <ModeToggle />
                 <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
                   DEMO · FICTIONAL
                 </span>

@@ -9,15 +9,20 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { MetricPoint } from "../hooks/useMetrics";
 
-/** Live line chart: success % (green) vs error % (red), last 60 points. */
+export interface MetricPoint {
+  t: string;
+  successPct: number;
+  errorPct: number;
+}
+
+/** Live line chart: success % (green) vs error % (red), . */
 export default function ErrorChart({ points }: { points: MetricPoint[] }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-sm font-semibold text-slate-900">
-          Success vs error — live
+          Error rate per incident
         </h2>
         <div className="flex gap-4 text-xs text-slate-500">
           <span className="flex items-center gap-1">
@@ -60,7 +65,7 @@ export default function ErrorChart({ points }: { points: MetricPoint[] }) {
       </div>
       {points.length === 0 && (
         <p className="text-center text-xs text-slate-400">
-          Waiting for the first metrics poll…
+          No incidents yet — click Send to AI.
         </p>
       )}
     </div>

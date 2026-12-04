@@ -2,18 +2,36 @@
 
 import DemoPanel from "../../components/DemoPanel";
 import ErrorChart from "../../components/ErrorChart";
-import LoadGenerator from "../../components/LoadGenerator";
 import MetricsCards from "../../components/MetricsCards";
-import { useMetrics } from "../../hooks/useMetrics";
+import { useHealth } from "../../hooks/useHealth";
+import { useIncidents } from "../../hooks/useIncidents";
 
 /** Live dashboard — the heart of the demo.
- *  Metrics poll every 2 s from GET /metrics.json; health dots come from
- *  the GET /health services map. Demo panel + load generator below. */
+ *  Incidents poll every 5 s from GET /incidents; health dots come from
+ *  the GET /health checks map. Demo panel below. */
 export default function DashboardPage() {
-  const { metrics, health, points, loading, error, refresh } = useMetrics();
+  const { incidents, loading, error, refresh: refreshIncidents } = useIncidents();
+  const { health, refresh: refreshHealth } = useHealth();
+  const refresh = () => {
+    refreshIncidents();
+    refreshHealth();
+  };
+
+  // Oldest -> newest, last 30 incidents: raw error rate as the chart series.
+  const points = [...incidents]
+    .reverse()
+    .slice(-30)
+    .map((i) => {
+      const err = Math.min(100, Math.max(0, (i.indicator?.raw_error_rate ?? 0) * 100));
+      return {
+        t: new Date(i.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }),
+        successPct: Number((100 - err).toFixed(1)),
+        errorPct: Number(err.toFixed(1)),
+      };
+    });
 
   const services: Array<[string, string]> = health
-    ? Object.entries(health.services)
+    ? Object.entries(health.checks).map(([k, v]) => [k, v.status])
     : [];
 
   return (
@@ -22,16 +40,18 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Live dashboard</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Gateway-edge SLI · updates every 2 seconds
+            Incident commander · updates every 5 seconds
             {health && (
               <span
                 className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
                   health.status === "ok"
                     ? "bg-emerald-100 text-emerald-800"
-                    : "bg-red-100 text-red-800"
+                    : health.status === "degraded"
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-red-100 text-red-800"
                 }`}
               >
-                {health.status === "ok" ? "ALL HEALTHY" : "DEGRADED"}
+                {health.status === "ok" ? "ALL HEALTHY" : health.status.toUpperCase()}
               </span>
             )}
           </p>
@@ -44,7 +64,7 @@ export default function DashboardPage() {
         </button>
       </div>
 
-      {error && !metrics && (
+      {error && incidents.length === 0 && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-6">
           <p className="font-semibold text-red-800">Backend unreachable</p>
           <p className="mt-1 text-sm text-red-700">{error.message}</p>
@@ -61,12 +81,12 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {loading && !metrics ? (
-        <p className="py-8 text-center text-slate-500">Loading live metrics…</p>
+      {loading && incidents.length === 0 && !error ? (
+        <p className="py-8 text-center text-slate-500">Loading incidents…</p>
       ) : (
-        metrics && (
+        !(error && incidents.length === 0) && (
           <>
-            <MetricsCards metrics={metrics} />
+            <MetricsCards incidents={incidents} />
             <ErrorChart points={points} />
           </>
         )
@@ -83,9 +103,9 @@ export default function DashboardPage() {
               <span key={name} className="flex items-center gap-2 text-sm">
                 <span
                   className={`inline-block h-3 w-3 rounded-full ${
-                    status === "ok"
+                    status === "up"
                       ? "bg-emerald-500"
-                      : status === "degraded"
+                      : status === "down"
                         ? "bg-red-500"
                         : "bg-slate-400"
                   }`}
@@ -98,10 +118,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <DemoPanel />
-        <LoadGenerator />
-      </div>
+      <DemoPanel onSent={refresh} />
     </div>
   );
 }

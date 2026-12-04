@@ -1,44 +1,30 @@
-import type { MetricsResponse } from "../lib/types";
+import type { Incident } from "../lib/types";
 import { IconActivity, IconAlert, IconBolt, IconCheck } from "./Icons";
 import KpiCard from "./KpiCard";
 
-/** The 4 KPI cards on the dashboard, from GET /metrics.json. */
-export default function MetricsCards({ metrics }: { metrics: MetricsResponse }) {
-  const errorPct = (metrics.error_rate * 100).toFixed(1);
-  const successPct = ((1 - metrics.error_rate) * 100).toFixed(1);
-  const errorBad = metrics.error_rate >= 0.05;
+/** The 4 KPI cards on the dashboard, derived from GET /incidents. */
+export default function MetricsCards({ incidents }: { incidents: Incident[] }) {
+  const active = incidents.filter((i) => i.status !== "RESOLVED").length;
+  const review = incidents.filter((i) => i.status === "NEEDS_REVIEW" || i.status === "ESCALATED").length;
+  const worst = incidents.reduce((m, i) => Math.max(m, i.indicator?.burn_rate ?? 0), 0);
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <KpiCard label="Total incidents" value={incidents.length.toLocaleString("en-GB")} hint="all time" icon={<IconActivity />} />
       <KpiCard
-        label="Total requests"
-        value={metrics.total_requests.toLocaleString("en-GB")}
-        hint={`window: last ${metrics.window_seconds}s`}
-        icon={<IconActivity />}
-      />
-      <KpiCard
-        label="Success"
-        value={`${successPct}%`}
-        delta={`${successPct}%`}
-        trend="up"
-        good
-        hint={`${metrics.success.toLocaleString("en-GB")} succeeded`}
+        label="Active"
+        value={String(active)}
+        good={active === 0}
+        hint={`${incidents.length - active} resolved`}
         icon={<IconCheck />}
       />
       <KpiCard
-        label="Error (503)"
-        value={`${errorPct}%`}
-        delta={`${errorPct}%`}
-        trend={errorBad ? "up" : "down"}
-        good={!errorBad}
-        hint={`${metrics.errors.toLocaleString("en-GB")} failed`}
+        label="Needs review / Escalated"
+        value={String(review)}
+        good={review === 0}
+        hint="needs a human"
         icon={<IconAlert />}
       />
-      <KpiCard
-        label="Avg latency"
-        value={`${metrics.avg_latency_ms} ms`}
-        hint="per request"
-        icon={<IconBolt />}
-      />
+      <KpiCard label="Worst burn" value={`${worst.toFixed(1)}x`} good={worst < 10} hint="max burn rate" icon={<IconBolt />} />
     </div>
   );
 }
