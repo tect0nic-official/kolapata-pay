@@ -3,7 +3,7 @@
  * Every request sends X-Role: operator; mutations also send Idempotency-Key.
  */
 import { ApiError } from "./errors";
-import type { HealthResponse, Incident, SendToAiResult, ServiceInfo } from "./types";
+import type { HealthResponse, Incident, IncidentDetail, SendToAiResult, ServiceInfo } from "./types";
 
 export { ApiError };
 
@@ -17,6 +17,18 @@ export function apiBase(): string {
 
 export function incidentUrl(id: string): string {
   return `${COMMANDER_UI}/incidents/${encodeURIComponent(id)}`;
+}
+
+export const ISSUE_REPO = "tect0nic-official/mu-ai-builders-hackathon-2026";
+
+/** GitHub issue search URL that finds the auto-filed issue by incident id. */
+export function issueSearchUrl(id: string): string {
+  return `https://github.com/${ISSUE_REPO}/issues?q=${encodeURIComponent(`is:issue ${id} in:title`)}`;
+}
+
+/** Statuses for which an issue is auto-filed. */
+export function hasIssue(status: string): boolean {
+  return status === "NEEDS_REVIEW" || status === "ESCALATED";
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
@@ -54,6 +66,10 @@ export function getServices(): Promise<ServiceInfo[]> {
 
 export function listIncidents(): Promise<Incident[]> {
   return req<Incident[]>("/incidents");
+}
+
+export function getIncident(id: string): Promise<IncidentDetail> {
+  return req<IncidentDetail>(`/incidents/${encodeURIComponent(id)}`);
 }
 
 function buildKolapataFixture() {

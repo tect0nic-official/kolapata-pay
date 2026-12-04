@@ -2,6 +2,7 @@
 
 import DemoPanel from "../../components/DemoPanel";
 import ErrorChart from "../../components/ErrorChart";
+import StatsHeader from "../../components/StatsHeader";
 import MetricsCards from "../../components/MetricsCards";
 import { useHealth } from "../../hooks/useHealth";
 import { useIncidents } from "../../hooks/useIncidents";
@@ -86,6 +87,7 @@ export default function DashboardPage() {
       ) : (
         !(error && incidents.length === 0) && (
           <>
+            <StatsHeader incidents={incidents} />
             <MetricsCards incidents={incidents} />
             <ErrorChart points={points} />
           </>

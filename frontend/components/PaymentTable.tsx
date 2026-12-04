@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { incidentUrl } from "../lib/api";
+import { hasIssue, issueSearchUrl } from "../lib/api";
 import type { Incident } from "../lib/types";
-import { IconAlert, IconCard, IconChevronLeft, IconChevronRight, IconClock, IconSearch, IconTag, IconUser } from "./Icons";
+import { IconAlert, IconCard, IconChevronLeft, IconChevronRight, IconClock, IconGithub, IconSearch, IconTag, IconUser } from "./Icons";
+import IncidentDrawer from "./IncidentDrawer";
 import StatusBadge from "./StatusBadge";
 
 export function formatTime(iso: string): string {
@@ -34,6 +35,7 @@ function Avatar({ name }: { name: string }) {
 export default function PaymentTable({ incidents }: { incidents: Incident[] }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -100,8 +102,8 @@ export default function PaymentTable({ incidents }: { incidents: Incident[] }) {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((p) => (
-              <tr key={p.id} className="transition-colors hover:bg-slate-50/80">
-                <td className="py-3 pl-5">
+              <tr key={p.id} onClick={() => setOpenId(p.id)} className="cursor-pointer transition-colors hover:bg-slate-50/80">
+                <td className="py-3 pl-5" onClick={(e) => e.stopPropagation()}>
                   <input type="checkbox" aria-label={`Select ${p.id}`} className="h-4 w-4 rounded border-slate-300 accent-indigo-600" />
                 </td>
                 <td className="px-4 py-3">
@@ -130,15 +132,28 @@ export default function PaymentTable({ incidents }: { incidents: Incident[] }) {
                 <td className="whitespace-nowrap px-4 py-3 text-slate-500">
                   {formatTime(p.created_at)}
                 </td>
-                <td className="px-4 py-3 pr-5 text-right">
-                  <a
-                    href={incidentUrl(p.id)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
-                  >
-                    View
-                  </a>
+                <td className="px-4 py-3 pr-5 text-right" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex items-center justify-end gap-3">
+                    {hasIssue(p.status) && (
+                      <a
+                        href={issueSearchUrl(p.id)}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Find GitHub issue"
+                        aria-label={`GitHub issue for ${p.id}`}
+                        className="text-slate-400 hover:text-slate-800"
+                      >
+                        <IconGithub width={16} height={16} />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(p.id)}
+                      className="font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+                    >
+                      View
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -198,6 +213,7 @@ export default function PaymentTable({ incidents }: { incidents: Incident[] }) {
           </button>
         </div>
       </div>
+      {openId && <IncidentDrawer id={openId} onClose={() => setOpenId(null)} />}
     </div>
   );
 }

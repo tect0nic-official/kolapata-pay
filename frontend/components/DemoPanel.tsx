@@ -1,26 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { ApiError, incidentUrl, sendToAi } from "../lib/api";
-import type { SendToAiResult } from "../lib/types";
+import { ApiError, incidentUrl, issueSearchUrl, sendToAi } from "../lib/api";
+import Toast, { type ToastData } from "./Toast";
 
 /** Demo control panel — "Send to AI" builds the Kolapata fixture client-side
  *  and runs it through the commander (POST /scenarios/Kolapata/run). */
 export default function DemoPanel({ onSent }: { onSent?: () => void }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<SendToAiResult | null>(null);
+  const [toast, setToast] = useState<ToastData | null>(null);
 
   async function send() {
     setBusy(true);
-    setError(null);
-    setResult(null);
+    setToast(null);
     try {
       const r = await sendToAi();
-      setResult(r);
+      setToast({
+        kind: "success",
+        id: r.id,
+        severity: r.severity,
+        status: r.status,
+        incidentHref: incidentUrl(r.id),
+        issueHref: issueSearchUrl(r.id),
+      });
       onSent?.();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : String(e));
+      setToast({ kind: "error", message: e instanceof ApiError ? e.message : String(e) });
     } finally {
       setBusy(false);
     }
@@ -43,23 +48,7 @@ export default function DemoPanel({ onSent }: { onSent?: () => void }) {
         </button>
       </div>
 
-      {error && (
-        <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-      )}
-
-      {result && (
-        <p className="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-700">
-          Incident {result.id} created ({result.severity}, {result.status}){" "}
-          <a
-            href={incidentUrl(result.id)}
-            target="_blank"
-            rel="noreferrer"
-            className="font-semibold underline"
-          >
-            View in commander
-          </a>
-        </p>
-      )}
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }

@@ -50,3 +50,32 @@ export interface SendToAiResult {
   status: string;
   severity: string;
 }
+
+export interface EvidenceItem {
+  label?: string;
+  kind?: string;
+  ref?: string;
+  summary?: string;
+  [k: string]: unknown;
+}
+
+export interface Attribution {
+  object_kind?: string;
+  object_name?: string;
+  field?: string;
+  previous_value?: unknown;
+  current_value?: unknown;
+  author?: string;
+  confidence?: number | string;
+  narrative?: string;
+  admin_summary?: string;
+  evidence?: EvidenceItem[];
+  ruled_out?: unknown[];
+  [k: string]: unknown;
+}
+
+export interface IncidentDetail extends Incident {
+  attribution?: Attribution;
+  admin_summary?: string;
+  narrative?: string;
+}
