@@ -8,7 +8,9 @@ using System.Text.Json;
 var builder = WebApplication.CreateBuilder(args);
 
 // Fixed port: 8090. NOT 8080 — the commander's Go core uses 8080 (Unified Contract, decision 11).
-builder.WebHost.UseUrls("http://localhost:8090");
+// Live deploy: bind all interfaces, and honour the PORT env var (Render sets it).
+var livePort = Environment.GetEnvironmentVariable("PORT") ?? "8090";
+builder.WebHost.UseUrls($"http://0.0.0.0:{livePort}");
 
 builder.Services.AddControllers().AddJsonOptions(o =>
 {
@@ -41,7 +43,7 @@ builder.Logging.AddJsonConsole();
 
 var app = builder.Build();
 
-// Telemetry is outermost, so every request gets a trace id even on errors.
+// Telemetry is outermost so it records the final status code, including 503s.
 app.UseMiddleware<RequestTelemetryMiddleware>();
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseCors();
