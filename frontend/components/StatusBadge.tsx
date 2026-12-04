@@ -1,19 +1,21 @@
 import type { PaymentStatus } from "../lib/types";
 
-const STYLES: Record<PaymentStatus, string> = {
-  PENDING: "bg-yellow-100 text-yellow-800 border-yellow-300",
-  AUTHORIZED: "bg-blue-100 text-blue-800 border-blue-300",
-  CAPTURED: "bg-green-100 text-green-800 border-green-300",
-  FAILED: "bg-red-100 text-red-800 border-red-300",
-  REFUNDED: "bg-purple-100 text-purple-800 border-purple-300",
+const STYLES: Record<PaymentStatus, { pill: string; dot: string }> = {
+  PENDING: { pill: "bg-amber-50 text-amber-700 ring-amber-600/20", dot: "bg-amber-500" },
+  AUTHORIZED: { pill: "bg-sky-50 text-sky-700 ring-sky-600/20", dot: "bg-sky-500" },
+  CAPTURED: { pill: "bg-emerald-50 text-emerald-700 ring-emerald-600/20", dot: "bg-emerald-500" },
+  FAILED: { pill: "bg-red-50 text-red-700 ring-red-600/20", dot: "bg-red-500" },
+  REFUNDED: { pill: "bg-violet-50 text-violet-700 ring-violet-600/20", dot: "bg-violet-500" },
 };
 
-/** Status badge — colours are fixed by the v2 sheet. */
+/** Status pill — one colour per status. */
 export default function StatusBadge({ status }: { status: PaymentStatus }) {
+  const s = STYLES[status];
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STYLES[status]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${s.pill}`}
     >
+      <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
       {status}
     </span>
   );

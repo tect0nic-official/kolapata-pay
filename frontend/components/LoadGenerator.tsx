@@ -30,9 +30,9 @@ export default function LoadGenerator() {
   }
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-      <h2 className="text-sm font-semibold text-gray-800">Load generator</h2>
-      <p className="mt-1 text-xs text-gray-500">
+    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 className="text-sm font-semibold text-slate-900">Load generator</h2>
+      <p className="mt-1 text-xs text-slate-500">
         The button only triggers the burst — the backend sends the requests
         (50 concurrent workers). Watch the spike on the chart above.
       </p>
@@ -41,24 +41,24 @@ export default function LoadGenerator() {
         <button
           onClick={() => send(50)}
           disabled={busy}
-          className="rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Send 50 payments
         </button>
         <button
           onClick={() => send(200)}
           disabled={busy}
-          className="rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Send 200 payments
         </button>
       </div>
 
       {busy && (
-        <p className="mt-3 text-sm text-gray-600">Burst running… watch the chart.</p>
+        <p className="mt-3 text-sm text-slate-600">Burst running… watch the chart.</p>
       )}
       {last && (
-        <p className="mt-3 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">
+        <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
           Sent {last.sent} — success {last.success}, failed{" "}
           <span className={last.failed > 0 ? "font-semibold text-red-600" : ""}>
             {last.failed}
@@ -66,7 +66,7 @@ export default function LoadGenerator() {
         </p>
       )}
       {error && (
-        <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
       )}
     </div>
   );

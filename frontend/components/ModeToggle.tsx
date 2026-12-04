@@ -27,7 +27,7 @@ export default function ModeToggle() {
           window.location.reload();
         }}
         title="Click to switch to LIVE API"
-        className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-200"
+        className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20 hover:bg-amber-100"
       >
         MOCK MODE · Click for LIVE
       </button>
@@ -42,7 +42,7 @@ export default function ModeToggle() {
         window.location.reload();
       }}
       title="Click to switch to MOCK MODE"
-      className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-200"
+      className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 hover:bg-emerald-100"
     >
       LIVE API · Click for MOCK
     </button>

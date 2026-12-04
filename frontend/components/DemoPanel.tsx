@@ -73,15 +73,15 @@ export default function DemoPanel({ onPoolChange }: { onPoolChange?: (n: number)
   }
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-      <h2 className="text-sm font-semibold text-gray-800">Demo control panel</h2>
-      <p className="mt-1 text-xs text-gray-500">
+    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 className="text-sm font-semibold text-slate-900">Demo control panel</h2>
+      <p className="mt-1 text-xs text-slate-500">
         Demo only — kept separate from the normal user view.
       </p>
 
       <div className="mt-4 flex items-center gap-3">
-        <span className="text-sm text-gray-600">Ledger pool size:</span>
-        <span className="rounded-md bg-gray-100 px-3 py-1 font-mono text-lg font-bold text-gray-900">
+        <span className="text-sm text-slate-600">Ledger pool size:</span>
+        <span className="rounded-lg bg-slate-100 px-3 py-1 font-mono text-lg font-bold text-slate-900">
           {loaded ? pool : "…"}
         </span>
         {pool === 20 && (
@@ -95,21 +95,21 @@ export default function DemoPanel({ onPoolChange }: { onPoolChange?: (n: number)
         <button
           onClick={() => change(20)}
           disabled={busy || pool === 20}
-          className="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Trigger incident: pool 200 → 20
         </button>
         <button
           onClick={() => change(200)}
           disabled={busy || pool === 200}
-          className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Recover: back to 200
         </button>
         <button
           onClick={load}
           disabled={busy}
-          className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+          className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-40"
         >
           Refresh
         </button>
@@ -117,7 +117,7 @@ export default function DemoPanel({ onPoolChange }: { onPoolChange?: (n: number)
           <button
             onClick={sendToAiNow}
             disabled={busy}
-            className="rounded-md bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Send to AI
           </button>
@@ -125,11 +125,11 @@ export default function DemoPanel({ onPoolChange }: { onPoolChange?: (n: number)
       </div>
 
       {error && (
-        <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
       )}
 
       {aiMsg && (
-        <p className="mt-3 rounded-md bg-violet-50 px-3 py-2 text-sm text-violet-700">
+        <p className="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-700">
           {aiMsg}{" "}
           {aiSent && (
             <a

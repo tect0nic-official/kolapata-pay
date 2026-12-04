@@ -48,14 +48,14 @@ export default function PayPage() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <h1 className="text-2xl font-bold">Send a payment</h1>
-      <p className="mt-1 text-sm text-gray-500">
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Send a payment</h1>
+      <p className="mt-1 text-sm text-slate-500">
         Fictional money — the payment is written to the ledger and shows up
         in the list and on the dashboard.
       </p>
 
       {error && (
-        <div className="mt-4 rounded-lg border border-red-300 bg-red-50 p-4">
+        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
           <p className="font-semibold text-red-800">
             {error.code === "LEDGER_TIMEOUT"
               ? "Service busy — please retry"
@@ -68,17 +68,17 @@ export default function PayPage() {
 
       <form
         onSubmit={onSubmit}
-        className="mt-6 space-y-4 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
+        className="mt-6 space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
       >
         <div>
-          <label htmlFor="payer" className="block text-sm font-medium text-gray-700">
+          <label htmlFor="payer" className="block text-sm font-medium text-slate-700">
             Payer account
           </label>
           <select
             id="payer"
             value={payer}
             onChange={(e) => setPayer(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
           >
             {accountOptions.map((a) => (
               <option key={a} value={a}>
@@ -89,14 +89,14 @@ export default function PayPage() {
         </div>
 
         <div>
-          <label htmlFor="payee" className="block text-sm font-medium text-gray-700">
+          <label htmlFor="payee" className="block text-sm font-medium text-slate-700">
             Payee account
           </label>
           <select
             id="payee"
             value={payee}
             onChange={(e) => setPayee(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
           >
             {accountOptions.map((a) => (
               <option key={a} value={a}>
@@ -107,7 +107,7 @@ export default function PayPage() {
         </div>
 
         <div>
-          <label htmlFor="amount" className="block text-sm font-medium text-gray-700">
+          <label htmlFor="amount" className="block text-sm font-medium text-slate-700">
             Amount (BDT)
           </label>
           <input
@@ -117,20 +117,20 @@ export default function PayPage() {
             step={1}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
             required
           />
         </div>
 
         <div>
-          <label htmlFor="method" className="block text-sm font-medium text-gray-700">
+          <label htmlFor="method" className="block text-sm font-medium text-slate-700">
             Method (mock PSP)
           </label>
           <select
             id="method"
             value={method}
             onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
           >
             <option value="PayA">PayA</option>
             <option value="PayB">PayB</option>
@@ -140,7 +140,7 @@ export default function PayPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-md bg-emerald-600 px-4 py-2.5 font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? "Sending…" : `Pay ৳${Number(amount || 0).toLocaleString("en-GB")}`}
         </button>

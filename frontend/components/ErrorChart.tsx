@@ -14,12 +14,12 @@ import type { MetricPoint } from "../hooks/useMetrics";
 /** Live line chart: success % (green) vs error % (red), last 60 points. */
 export default function ErrorChart({ points }: { points: MetricPoint[] }) {
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-gray-800">
+    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-slate-900">
           Success vs error — live
         </h2>
-        <div className="flex gap-4 text-xs">
+        <div className="flex gap-4 text-xs text-slate-500">
           <span className="flex items-center gap-1">
             <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
             Success %
@@ -33,9 +33,9 @@ export default function ErrorChart({ points }: { points: MetricPoint[] }) {
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={{ top: 5, right: 10, bottom: 5, left: -10 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-            <XAxis dataKey="t" tick={{ fontSize: 11 }} tickCount={6} />
-            <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#eef0f4" vertical={false} />
+            <XAxis dataKey="t" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} tickCount={6} />
+            <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} unit="%" />
             <Tooltip formatter={(v) => [`${v}%`, ""]} />
             <Line
               type="monotone"
@@ -59,7 +59,7 @@ export default function ErrorChart({ points }: { points: MetricPoint[] }) {
         </ResponsiveContainer>
       </div>
       {points.length === 0 && (
-        <p className="text-center text-xs text-gray-400">
+        <p className="text-center text-xs text-slate-400">
           Waiting for the first metrics poll…
         </p>
       )}

@@ -14,8 +14,8 @@ export default function PaymentsPage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Payments</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Payments</h1>
+          <p className="mt-1 text-sm text-slate-500">
             {total} payment{total === 1 ? "" : "s"} · auto-refreshes every 3 seconds
           </p>
         </div>
@@ -23,7 +23,7 @@ export default function PaymentsPage() {
           <select
             value={status ?? ""}
             onChange={(e) => setStatus(e.target.value || undefined)}
-            className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm"
             aria-label="Filter by status"
           >
             <option value="">All statuses</option>
@@ -37,7 +37,7 @@ export default function PaymentsPage() {
           </select>
           <button
             onClick={refresh}
-            className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
           >
             Refresh
           </button>
@@ -45,21 +45,21 @@ export default function PaymentsPage() {
       </div>
 
       {error && (
-        <div className="mt-4 rounded-lg border border-red-300 bg-red-50 p-4">
+        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
           <p className="font-semibold text-red-800">Backend unreachable</p>
           <p className="mt-1 text-sm text-red-700">{error.message}</p>
           <button
             onClick={refresh}
-            className="mt-2 rounded-md bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700"
+            className="mt-2 rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700"
           >
             Retry
           </button>
         </div>
       )}
 
-      <div className="mt-4">
+      <div className="mt-6">
         {loading && payments.length === 0 ? (
-          <p className="py-8 text-center text-gray-500">Loading payments…</p>
+          <p className="py-8 text-center text-slate-500">Loading payments…</p>
         ) : (
           <PaymentTable payments={payments} />
         )}
