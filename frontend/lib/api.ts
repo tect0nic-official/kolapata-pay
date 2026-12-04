@@ -17,7 +17,9 @@
  * - POST /admin/config returns a Revision, not the config — callers must
  *   re-read GET /admin/config for the new pool size.
  * - Mock mode is DEFAULT ON (NEXT_PUBLIC_USE_MOCK !== "false").
- *   Flip it off when the real backend is ready — no code change needed.
+ *   One-click override: the header toggle stores "live" / "mock" in
+ *   localStorage ("kolapata-pay-mode") and isMockMode() reads it first,
+ *   so switching needs no env change, no rebuild, no restart.
  */
 import { ApiError } from "./errors";
 import {
@@ -41,18 +43,42 @@ import type {
   PaymentMethod,
 } from "./types";
 
+
 export { ApiError };
 
+
 const BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8090";
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
+
+/** One-click Live/Mock override (header toggle, no env change needed).
+ *  The toggle stores "live" / "mock" in localStorage ("kolapata-pay-mode").
+ *  isMockMode() reads it first and falls back to the env default, and every
+ *  API function below calls isMockMode() per call — so a switch takes
+ *  effect on the very next request. */
+const MODE_KEY = "kolapata-pay-mode";
+const ENV_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
+
 
 export function isMockMode(): boolean {
-  return USE_MOCK;
+  if (typeof window !== "undefined") {
+    const saved = window.localStorage.getItem(MODE_KEY);
+    if (saved === "live") return false;
+    if (saved === "mock") return true;
+  }
+  return ENV_MOCK;
 }
+
+
+export function setMode(mode: "live" | "mock"): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(MODE_KEY, mode);
+  }
+}
+
 
 export function apiBase(): string {
   return BASE;
 }
+
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
@@ -81,6 +107,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
+
 /**
  * Normalize a backend payment object to the UI's Payment shape.
  * The real backend returns `psp` (PayA/PayB, chosen by its mock PSP) where
@@ -102,8 +129,9 @@ function toPayment(raw: Record<string, unknown>): Payment {
   };
 }
 
+
 export async function createPayment(input: CreatePaymentInput): Promise<Payment> {
-  if (USE_MOCK) return mockCreatePayment(input);
+  if (isMockMode()) return mockCreatePayment(input);
   const raw = await req<Record<string, unknown>>("/payments", {
     method: "POST",
     headers: { "Idempotency-Key": crypto.randomUUID() },
@@ -112,11 +140,12 @@ export async function createPayment(input: CreatePaymentInput): Promise<Payment>
   return toPayment(raw);
 }
 
+
 export async function listPayments(
   limit = 50,
   status?: string,
 ): Promise<{ payments: Payment[]; total: number }> {
-  if (USE_MOCK) return mockListPayments(limit, status);
+  if (isMockMode()) return mockListPayments(limit, status);
   const params = new URLSearchParams({ limit: String(limit) });
   if (status) params.set("status", status);
   const data = await req<{
@@ -126,44 +155,48 @@ export async function listPayments(
   return { payments: data.payments.map(toPayment), total: data.total };
 }
 
+
 export async function getPayment(id: string): Promise<Payment> {
-  if (USE_MOCK) return mockGetPayment(id);
+  if (isMockMode()) return mockGetPayment(id);
   const raw = await req<Record<string, unknown>>(
     `/payments/${encodeURIComponent(id)}`,
   );
   return toPayment(raw);
 }
 
+
 export async function refundPayment(id: string): Promise<Payment> {
-  if (USE_MOCK) return mockRefundPayment(id);
+  if (isMockMode()) return mockRefundPayment(id);
   const raw = await req<Record<string, unknown>>(
     `/payments/${encodeURIComponent(id)}/refund`,
     {
       method: "POST",
-      body: JSON.stringify({}),
     },
   );
   return toPayment(raw);
 }
 
+
 export async function getHealth(): Promise<HealthResponse> {
-  if (USE_MOCK) return mockGetHealth();
+  if (isMockMode()) return mockGetHealth();
   return req<HealthResponse>("/health");
 }
 
+
 export async function getMetrics(): Promise<MetricsResponse> {
-  if (USE_MOCK) return mockGetMetrics();
-  // JSON summary — never GET /metrics (OpenMetrics text) from the UI.
+  if (isMockMode()) return mockGetMetrics();
   return req<MetricsResponse>("/metrics.json");
 }
 
+
 export async function getConfig(): Promise<ConfigResponse> {
-  if (USE_MOCK) return mockGetConfig();
+  if (isMockMode()) return mockGetConfig();
   return req<ConfigResponse>("/admin/config");
 }
 
+
 export async function setPoolSize(n: number): Promise<ConfigResponse> {
-  if (USE_MOCK) return mockSetPoolSize(n);
+  if (isMockMode()) return mockSetPoolSize(n);
   // Field is ledger_pool_size — NOT pool_size.
   // NOTE: the real backend returns a Revision here, not the config —
   // callers must re-read GET /admin/config for the new pool size.
@@ -172,6 +205,7 @@ export async function setPoolSize(n: number): Promise<ConfigResponse> {
     body: JSON.stringify({ ledger_pool_size: n }),
   });
 }
+
 
 /**
  * Trigger the burst on the BACKEND. The UI never loops POST /payments
@@ -187,7 +221,7 @@ export async function triggerLoad(
   requests = 200,
   concurrency = 50,
 ): Promise<LoadResponse> {
-  if (USE_MOCK) return mockTriggerLoad(requests, concurrency);
+  if (isMockMode()) return mockTriggerLoad(requests, concurrency);
   const data = await req<{
     requested: number;
     completed: number;
@@ -204,6 +238,7 @@ export async function triggerLoad(
     failed: (counts["503"] ?? 0) + (counts["ERR"] ?? 0),
   };
 }
+
 
 /**
  * Send the latest emitted fixture to the AI commander.
@@ -222,7 +257,7 @@ export async function sendToAi(): Promise<{
   commander_body?: string;
   message?: string;
 }> {
-  if (USE_MOCK) {
+  if (isMockMode()) {
     return { sent: false, message: "Mock mode — live backend lagbe" };
   }
   return req<{
