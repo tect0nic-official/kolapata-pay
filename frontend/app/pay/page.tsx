@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ApiError, createPayment } from "../../lib/api";
+import { ApiError, createPayment, isMockMode } from "../../lib/api";
 import { SEED_ACCOUNTS } from "../../lib/mock";
 import type { PaymentMethod } from "../../lib/types";
 
@@ -11,6 +11,10 @@ import type { PaymentMethod } from "../../lib/types";
  *  submitting, so one payment can never be sent twice. */
 export default function PayPage() {
   const router = useRouter();
+  /** The real backend only seeds acc-rahim + acc-shop; the mock has 5. */
+  const accountOptions = isMockMode()
+    ? SEED_ACCOUNTS
+    : ["acc-rahim", "acc-shop"];
   const [payer, setPayer] = useState("acc-rahim");
   const [payee, setPayee] = useState("acc-shop");
   const [amount, setAmount] = useState("1250");
@@ -76,7 +80,7 @@ export default function PayPage() {
             onChange={(e) => setPayer(e.target.value)}
             className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
           >
-            {SEED_ACCOUNTS.map((a) => (
+            {accountOptions.map((a) => (
               <option key={a} value={a}>
                 {a}
               </option>
@@ -94,7 +98,7 @@ export default function PayPage() {
             onChange={(e) => setPayee(e.target.value)}
             className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
           >
-            {SEED_ACCOUNTS.map((a) => (
+            {accountOptions.map((a) => (
               <option key={a} value={a}>
                 {a}
               </option>

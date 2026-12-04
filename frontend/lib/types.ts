@@ -51,6 +51,8 @@ export interface ConfigResponse {
   ledger_pool_size: number;
 }
 
+// UI shape — api.ts maps the backend's
+// { requested, completed, status_counts, elapsed_ms } to this.
 export interface LoadResponse {
   sent: number;
   success: number;

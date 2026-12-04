@@ -35,7 +35,10 @@ export default function DemoPanel({ onPoolChange }: { onPoolChange?: (n: number)
     setBusy(true);
     setError(null);
     try {
-      const cfg = await setPoolSize(n);
+      await setPoolSize(n);
+      // POST /admin/config returns a Revision (no ledger_pool_size), so
+      // re-read the real value instead of trusting the POST response.
+      const cfg = await getConfig();
       setPool(cfg.ledger_pool_size);
       onPoolChange?.(cfg.ledger_pool_size);
     } catch (e) {

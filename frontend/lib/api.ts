@@ -2,13 +2,20 @@
  * API layer — the ONLY place that talks to the backend (or the mock).
  * No UI code lives here. Pages and hooks call these 9 functions.
  *
- * Contract (v2 sheet, final):
+ * Contract (verified against the real C# backend, 4 Dec 2026):
  * - Base URL from NEXT_PUBLIC_API_BASE, default http://localhost:8090.
  *   Never hardcoded anywhere else. :8080 is the commander's Go core.
  * - POST /payments: Idempotency-Key ONLY in the HTTP header (fresh UUID
  *   per submit). The body NEVER contains idempotency_key.
  * - Errors are always the nested envelope {error: {code, message}}.
  *   Callers decide from error.code and show error.message verbatim.
+ * - The backend's payment object carries `psp` where the UI expects
+ *   `method`, and sends no ledger_entries — toPayment() maps it.
+ * - POST /admin/load takes { count, amount, concurrency } and returns
+ *   { requested, completed, status_counts, elapsed_ms } — triggerLoad()
+ *   maps that to the UI's { sent, success, failed }.
+ * - POST /admin/config returns a Revision, not the config — callers must
+ *   re-read GET /admin/config for the new pool size.
  * - Mock mode is DEFAULT ON (NEXT_PUBLIC_USE_MOCK !== "false").
  *   Flip it off when the real backend is ready — no code change needed.
  */
@@ -31,6 +38,7 @@ import type {
   LoadResponse,
   MetricsResponse,
   Payment,
+  PaymentMethod,
 } from "./types";
 
 export { ApiError };
@@ -73,13 +81,35 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
+/**
+ * Normalize a backend payment object to the UI's Payment shape.
+ * The real backend returns `psp` (PayA/PayB, chosen by its mock PSP) where
+ * the UI reads `method`, and it never sends ledger_entries.
+ */
+function toPayment(raw: Record<string, unknown>): Payment {
+  return {
+    id: String(raw.id ?? ""),
+    payer_account: String(raw.payer_account ?? ""),
+    payee_account: String(raw.payee_account ?? ""),
+    amount: Number(raw.amount ?? 0),
+    currency: String(raw.currency ?? "BDT"),
+    method: (raw.psp as PaymentMethod | undefined) ?? "PayA",
+    status: raw.status as Payment["status"],
+    created_at: String(raw.created_at ?? ""),
+    ledger_entries: Array.isArray(raw.ledger_entries)
+      ? (raw.ledger_entries as Payment["ledger_entries"])
+      : undefined,
+  };
+}
+
 export async function createPayment(input: CreatePaymentInput): Promise<Payment> {
   if (USE_MOCK) return mockCreatePayment(input);
-  return req<Payment>("/payments", {
+  const raw = await req<Record<string, unknown>>("/payments", {
     method: "POST",
     headers: { "Idempotency-Key": crypto.randomUUID() },
     body: JSON.stringify(input),
   });
+  return toPayment(raw);
 }
 
 export async function listPayments(
@@ -89,20 +119,31 @@ export async function listPayments(
   if (USE_MOCK) return mockListPayments(limit, status);
   const params = new URLSearchParams({ limit: String(limit) });
   if (status) params.set("status", status);
-  return req<{ payments: Payment[]; total: number }>(`/payments?${params}`);
+  const data = await req<{
+    payments: Record<string, unknown>[];
+    total: number;
+  }>(`/payments?${params}`);
+  return { payments: data.payments.map(toPayment), total: data.total };
 }
 
 export async function getPayment(id: string): Promise<Payment> {
   if (USE_MOCK) return mockGetPayment(id);
-  return req<Payment>(`/payments/${encodeURIComponent(id)}`);
+  const raw = await req<Record<string, unknown>>(
+    `/payments/${encodeURIComponent(id)}`,
+  );
+  return toPayment(raw);
 }
 
 export async function refundPayment(id: string): Promise<Payment> {
   if (USE_MOCK) return mockRefundPayment(id);
-  return req<Payment>(`/payments/${encodeURIComponent(id)}/refund`, {
-    method: "POST",
-    body: JSON.stringify({}),
-  });
+  const raw = await req<Record<string, unknown>>(
+    `/payments/${encodeURIComponent(id)}/refund`,
+    {
+      method: "POST",
+      body: JSON.stringify({}),
+    },
+  );
+  return toPayment(raw);
 }
 
 export async function getHealth(): Promise<HealthResponse> {
@@ -124,6 +165,8 @@ export async function getConfig(): Promise<ConfigResponse> {
 export async function setPoolSize(n: number): Promise<ConfigResponse> {
   if (USE_MOCK) return mockSetPoolSize(n);
   // Field is ledger_pool_size — NOT pool_size.
+  // NOTE: the real backend returns a Revision here, not the config —
+  // callers must re-read GET /admin/config for the new pool size.
   return req<ConfigResponse>("/admin/config", {
     method: "POST",
     body: JSON.stringify({ ledger_pool_size: n }),
@@ -133,17 +176,31 @@ export async function setPoolSize(n: number): Promise<ConfigResponse> {
 /**
  * Trigger the burst on the BACKEND. The UI never loops POST /payments
  * itself — the browser opens only ~6 concurrent connections per host,
- * so a browser burst would be fake. Body shape is our proposal for
- * POST /admin/load (backend v2 sheet does not specify it yet):
- * { requests, concurrency }.
+ * so a browser burst would be fake.
+ *
+ * Backend contract (verified in the C# code): POST /admin/load takes
+ * { count, amount, concurrency } (missing fields default to 200 / 10 / 50)
+ * and returns { requested, completed, status_counts, elapsed_ms }.
+ * That shape is mapped here to the UI's { sent, success, failed }.
  */
 export async function triggerLoad(
   requests = 200,
   concurrency = 50,
 ): Promise<LoadResponse> {
   if (USE_MOCK) return mockTriggerLoad(requests, concurrency);
-  return req<LoadResponse>("/admin/load", {
+  const data = await req<{
+    requested: number;
+    completed: number;
+    status_counts: Record<string, number>;
+    elapsed_ms: number;
+  }>("/admin/load", {
     method: "POST",
-    body: JSON.stringify({ requests, concurrency }),
+    body: JSON.stringify({ count: requests, amount: 10, concurrency }),
   });
+  const counts = data.status_counts ?? {};
+  return {
+    sent: data.requested ?? 0,
+    success: counts["201"] ?? 0,
+    failed: (counts["503"] ?? 0) + (counts["ERR"] ?? 0),
+  };
 }
