@@ -1,17 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ApiError, getConfig, setPoolSize } from "../lib/api";
+import { ApiError, getConfig, isMockMode, sendToAi, setPoolSize } from "../lib/api";
 
 /**
  * Demo control panel — pool size switch.
  * Calls POST /admin/config with {ledger_pool_size} (never pool_size).
+ * "Send to AI" posts the latest emitted fixture to the commander
+ * via POST /admin/send-to-ai (live mode only).
  */
 export default function DemoPanel({ onPoolChange }: { onPoolChange?: (n: number) => void }) {
   const [pool, setPool] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [aiMsg, setAiMsg] = useState<string | null>(null);
+  const [aiSent, setAiSent] = useState(false);
 
   async function load() {
     try {
@@ -41,6 +45,26 @@ export default function DemoPanel({ onPoolChange }: { onPoolChange?: (n: number)
       const cfg = await getConfig();
       setPool(cfg.ledger_pool_size);
       onPoolChange?.(cfg.ledger_pool_size);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendToAiNow() {
+    setBusy(true);
+    setError(null);
+    setAiMsg(null);
+    setAiSent(false);
+    try {
+      const r = await sendToAi();
+      if (r.sent) {
+        setAiSent(true);
+        setAiMsg("AI-ke pathano hoyeche — commander-e incident khulbe.");
+      } else {
+        setAiMsg(r.message ?? "Pathano jayni.");
+      }
     } catch (e) {
       setError(e instanceof ApiError ? e.message : String(e));
     } finally {
@@ -89,10 +113,35 @@ export default function DemoPanel({ onPoolChange }: { onPoolChange?: (n: number)
         >
           Refresh
         </button>
+        {!isMockMode() && (
+          <button
+            onClick={sendToAiNow}
+            disabled={busy}
+            className="rounded-md bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Send to AI
+          </button>
+        )}
       </div>
 
       {error && (
         <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+      )}
+
+      {aiMsg && (
+        <p className="mt-3 rounded-md bg-violet-50 px-3 py-2 text-sm text-violet-700">
+          {aiMsg}{" "}
+          {aiSent && (
+            <a
+              href="http://160.25.5.64/"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold underline"
+            >
+              Commander UI-te dekho
+            </a>
+          )}
+        </p>
       )}
     </div>
   );
