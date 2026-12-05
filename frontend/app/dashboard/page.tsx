@@ -54,7 +54,7 @@ export default function DashboardPage() {
                       : "bg-red-100 text-red-800"
                 }`}
               >
-                {health.status === "ok" ? "ALL HEALTHY" : health.status.toUpperCase()}
+                {health.status === "ok" ? "SERVICES HEALTHY" : health.status.toUpperCase()}
               </span>
             )}
           </p>
