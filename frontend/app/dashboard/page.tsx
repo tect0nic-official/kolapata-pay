@@ -2,6 +2,7 @@
 
 import DemoPanel from "../../components/DemoPanel";
 import ScenarioPanel from "../../components/ScenarioPanel";
+import PaymentJourney from "../../components/PaymentJourney";
 import ErrorChart from "../../components/ErrorChart";
 import StatsHeader from "../../components/StatsHeader";
 import MetricsCards from "../../components/MetricsCards";
@@ -120,6 +121,9 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {/* Payment journey — normal → error → AI fix, live from incidents */}
+      <PaymentJourney incidents={incidents} onAction={refresh} />
 
       <DemoPanel onSent={refresh} />
       <ScenarioPanel />
