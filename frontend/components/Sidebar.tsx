@@ -2,82 +2,92 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  Route,
-  CreditCard,
-  Send,
-  ArrowDownLeft,
-  Wallet,
-  Users,
-  Settings,
-  LogOut,
-} from "lucide-react";
+import { useState } from "react";
+import { CloseIcon, KolapataLogo, MenuIcon } from "./Icons";
 
-const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/dashboard/journey", label: "Payment Journey", icon: Route },
-  { href: "/payments", label: "Payments", icon: CreditCard },
-  { href: "/dashboard/send", label: "Send Money", icon: Send },
-  { href: "/dashboard/request", label: "Request Money", icon: ArrowDownLeft },
-  { href: "/dashboard/wallet", label: "Wallet", icon: Wallet },
-  { href: "/dashboard/contacts", label: "Contacts", icon: Users },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
-];
+const NAV = [
+  { href: "/dashboard", label: "Live dashboard" },
+  { href: "/dashboard/journey", label: "Payment Journey" },
+  { href: "/payments", label: "Payments" },
+  { href: "/incidents", label: "Incidents" },
+  { href: "/status", label: "Status" },
+  { href: "/architecture", label: "Architecture" },
+] as const;
 
 export default function Sidebar() {
   const pathname = usePathname();
-
+  const [open, setOpen] = useState(false);
   return (
-    <aside className="w-64 shrink-0 border-r border-border bg-card">
-      <div className="flex h-full flex-col">
-        <div className="flex items-center gap-2 border-b border-border px-6 py-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-lg font-bold text-primary-foreground">
-            K
-          </div>
+    <>
+      <button
+        type="button"
+        aria-label="Open navigation"
+        onClick={() => setOpen(true)}
+        className="fixed left-4 top-4 z-50 rounded-lg border border-slate-200 bg-white p-2 text-slate-700 shadow-sm lg:hidden"
+      >
+        <MenuIcon />
+      </button>
+      {open && (
+        <button
+          type="button"
+          aria-label="Close navigation"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+          open ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex h-16 items-center gap-2 border-b border-slate-200 px-5">
+          <KolapataLogo className="h-8 w-8" />
           <div>
-            <p className="text-sm font-bold leading-none">Kolapata Pay</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Fictional payments
+            <p className="text-[15px] font-bold leading-tight tracking-tight text-slate-900">
+              Kolapata Pay
+            </p>
+            <p className="text-[11px] leading-tight text-slate-500">
+              Agentic SRE demo
             </p>
           </div>
+          <button
+            type="button"
+            aria-label="Close navigation"
+            onClick={() => setOpen(false)}
+            className="ml-auto rounded-md p-1 text-slate-500 hover:bg-slate-100 lg:hidden"
+          >
+            <CloseIcon />
+          </button>
         </div>
-
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/dashboard" &&
-                pathname.startsWith(item.href));
-
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+          {NAV.map((item) => {
+            const active =
+              item.href === "/dashboard"
+                ? pathname === "/dashboard"
+                : pathname === item.href || pathname?.startsWith(item.href + "/");
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                onClick={() => setOpen(false)}
+                className={`block rounded-lg px-3 py-2 text-sm font-medium ${
+                  active
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
-                <Icon className="h-4 w-4" />
                 {item.label}
               </Link>
             );
           })}
         </nav>
-
-        <div className="border-t border-border p-3">
-          <button
-            type="button"
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-          >
-            <LogOut className="h-4 w-4" />
-            Sign out
-          </button>
+        <div className="border-t border-slate-200 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            Environment
+          </p>
+          <p className="mt-1 text-sm font-medium text-slate-700">Demo</p>
         </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }
