@@ -140,14 +140,18 @@ export async function sendToAi(): Promise<SendToAiResult> {
   return { id: inc.id, status: inc.status, severity: inc.severity };
 }
 
-export type ScenarioKind = "pool_exhaustion" | "recover" | "latency_spike";
+export type ScenarioKind = "pool_exhaustion" | "recover" | "latency_spike" | "canary_bad_deploy" | "partial_outage";
 export async function triggerScenario(kind: ScenarioKind): Promise<SendToAiResult> {
   const opts =
     kind === "recover"
       ? { errorPct: 0.02, poolFrom: "20", poolTo: "200", title: "Recover: pool 20 -> 200" }
       : kind === "latency_spike"
         ? { errorPct: 0.3, poolFrom: "200", poolTo: "50", title: "Latency spike" }
-        : { errorPct: 0.65, poolFrom: "200", poolTo: "20", title: "Ledger pool exhaustion 200 -> 20" };
+        : kind === "canary_bad_deploy"
+          ? { errorPct: 0.4, poolFrom: "200", poolTo: "20", title: "Canary bad deploy" }
+          : kind === "partial_outage"
+            ? { errorPct: 0.85, poolFrom: "200", poolTo: "5", title: "Partial outage" }
+            : { errorPct: 0.65, poolFrom: "200", poolTo: "20", title: "Ledger pool exhaustion 200 -> 20" };
   const inc = await req<Incident>("/scenarios/Kolapata/run", {
     method: "POST",
     headers: { "Idempotency-Key": crypto.randomUUID(), "Content-Type": "application/json" },
