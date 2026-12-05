@@ -7,9 +7,9 @@ import type { HealthResponse, Incident, IncidentDetail, SendToAiResult, ServiceI
 
 export { ApiError };
 
-const BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://160.25.5.64:8080";
+const BASE = process.env.NEXT_PUBLIC_API_BASE ?? "https://mu.tect0nic.com/api";
 
-export const COMMANDER_UI = "http://160.25.5.64";
+export const COMMANDER_UI = "https://mu.tect0nic.com";
 
 export function apiBase(): string {
   return BASE;
