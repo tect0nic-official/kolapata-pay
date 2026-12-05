@@ -1,148 +1,56 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ApiError, getConfig, isMockMode, sendToAi, setPoolSize } from "../lib/api";
+import { useState } from "react";
+import { ApiError, incidentUrl, issueSearchUrl, sendToAi } from "../lib/api";
+import { IconSend } from "./Icons";
+import Toast, { type ToastData } from "./Toast";
 
-/**
- * Demo control panel — pool size switch.
- * Calls POST /admin/config with {ledger_pool_size} (never pool_size).
- * "Send to AI" posts the latest emitted fixture to the commander
- * via POST /admin/send-to-ai (live mode only).
- */
-export default function DemoPanel({ onPoolChange }: { onPoolChange?: (n: number) => void }) {
-  const [pool, setPool] = useState<number | null>(null);
+/** Demo control panel — "Send to AI" builds the Kolapata fixture client-side
+ *  and runs it through the commander (POST /scenarios/Kolapata/run). */
+export default function DemoPanel({ onSent }: { onSent?: () => void }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const [aiMsg, setAiMsg] = useState<string | null>(null);
-  const [aiSent, setAiSent] = useState(false);
+  const [toast, setToast] = useState<ToastData | null>(null);
 
-  async function load() {
-    try {
-      const cfg = await getConfig();
-      setPool(cfg.ledger_pool_size);
-      setError(null);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : String(e));
-    } finally {
-      setLoaded(true);
-    }
-  }
-
-  // Load current pool size once on mount.
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function change(n: number) {
+  async function send() {
     setBusy(true);
-    setError(null);
-    try {
-      await setPoolSize(n);
-      // POST /admin/config returns a Revision (no ledger_pool_size), so
-      // re-read the real value instead of trusting the POST response.
-      const cfg = await getConfig();
-      setPool(cfg.ledger_pool_size);
-      onPoolChange?.(cfg.ledger_pool_size);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function sendToAiNow() {
-    setBusy(true);
-    setError(null);
-    setAiMsg(null);
-    setAiSent(false);
+    setToast(null);
     try {
       const r = await sendToAi();
-      if (r.sent) {
-        setAiSent(true);
-        setAiMsg("AI-ke pathano hoyeche — commander-e incident khulbe.");
-      } else {
-        setAiMsg(r.message ?? "Pathano jayni.");
-      }
+      setToast({
+        kind: "success",
+        id: r.id,
+        severity: r.severity,
+        status: r.status,
+        incidentHref: incidentUrl(r.id),
+        issueHref: issueSearchUrl(r.id),
+      });
+      onSent?.();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : String(e));
+      setToast({ kind: "error", message: e instanceof ApiError ? e.message : String(e) });
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-      <h2 className="text-sm font-semibold text-gray-800">Demo control panel</h2>
-      <p className="mt-1 text-xs text-gray-500">
-        Demo only — kept separate from the normal user view.
+    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 className="text-sm font-semibold text-slate-900">Demo control panel</h2>
+      <p className="mt-1 text-xs text-slate-500">
+        Sends a synthetic Kolapata incident (~60% errors, pool 200 → 20) to the AI commander.
       </p>
-
-      <div className="mt-4 flex items-center gap-3">
-        <span className="text-sm text-gray-600">Ledger pool size:</span>
-        <span className="rounded-md bg-gray-100 px-3 py-1 font-mono text-lg font-bold text-gray-900">
-          {loaded ? pool : "…"}
-        </span>
-        {pool === 20 && (
-          <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
-            INCIDENT
-          </span>
-        )}
-      </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
         <button
-          onClick={() => change(20)}
-          disabled={busy || pool === 20}
-          className="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          Trigger incident: pool 200 → 20
-        </button>
-        <button
-          onClick={() => change(200)}
-          disabled={busy || pool === 200}
-          className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          Recover: back to 200
-        </button>
-        <button
-          onClick={load}
+          onClick={send}
           disabled={busy}
-          className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-black disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Refresh
+          <IconSend width={15} height={15} />
+          {busy ? "Sending…" : "Send to AI"}
         </button>
-        {!isMockMode() && (
-          <button
-            onClick={sendToAiNow}
-            disabled={busy}
-            className="rounded-md bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Send to AI
-          </button>
-        )}
       </div>
 
-      {error && (
-        <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-      )}
-
-      {aiMsg && (
-        <p className="mt-3 rounded-md bg-violet-50 px-3 py-2 text-sm text-violet-700">
-          {aiMsg}{" "}
-          {aiSent && (
-            <a
-              href="http://160.25.5.64/"
-              target="_blank"
-              rel="noreferrer"
-              className="font-semibold underline"
-            >
-              Commander UI-te dekho
-            </a>
-          )}
-        </p>
-      )}
+      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }

@@ -1,64 +1,30 @@
-import type { MetricsResponse } from "../lib/types";
+import type { Incident } from "../lib/types";
+import { IconActivity, IconAlert, IconBolt, IconCheck } from "./Icons";
+import KpiCard from "./KpiCard";
 
-function Card({
-  label,
-  value,
-  sub,
-  tone,
-}: {
-  label: string;
-  value: string;
-  sub: string;
-  tone: "default" | "good" | "bad";
-}) {
-  const toneClass =
-    tone === "good"
-      ? "text-emerald-700"
-      : tone === "bad"
-        ? "text-red-600"
-        : "text-gray-900";
+/** The 4 KPI cards on the dashboard, derived from GET /incidents. */
+export default function MetricsCards({ incidents }: { incidents: Incident[] }) {
+  const active = incidents.filter((i) => i.status !== "RESOLVED").length;
+  const review = incidents.filter((i) => i.status === "NEEDS_REVIEW" || i.status === "ESCALATED").length;
+  const worst = incidents.reduce((m, i) => Math.max(m, i.indicator?.burn_rate ?? 0), 0);
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-      <div className="text-xs font-medium uppercase tracking-wide text-gray-500">
-        {label}
-      </div>
-      <div className={`mt-1 text-3xl font-bold ${toneClass}`}>{value}</div>
-      <div className="mt-1 text-xs text-gray-500">{sub}</div>
-    </div>
-  );
-}
-
-/** The 4 big numbers on the dashboard, from GET /metrics.json. */
-export default function MetricsCards({ metrics }: { metrics: MetricsResponse }) {
-  const errorPct = (metrics.error_rate * 100).toFixed(1);
-  const successPct = ((1 - metrics.error_rate) * 100).toFixed(1);
-  const errorTone = metrics.error_rate >= 0.05 ? "bad" : "good";
-  return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <Card
-        label="Total requests"
-        value={metrics.total_requests.toLocaleString("en-GB")}
-        sub={`window: last ${metrics.window_seconds}s`}
-        tone="default"
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <KpiCard label="Total incidents" value={incidents.length.toLocaleString("en-GB")} hint="all time" icon={<IconActivity />} />
+      <KpiCard
+        label="Active"
+        value={String(active)}
+        good={active === 0}
+        hint={`${incidents.length - active} resolved`}
+        icon={<IconCheck />}
       />
-      <Card
-        label="Success"
-        value={`${successPct}%`}
-        sub={`${metrics.success.toLocaleString("en-GB")} succeeded`}
-        tone="good"
+      <KpiCard
+        label="Needs review / Escalated"
+        value={String(review)}
+        good={review === 0}
+        hint="needs a human"
+        icon={<IconAlert />}
       />
-      <Card
-        label="Error (503)"
-        value={`${errorPct}%`}
-        sub={`${metrics.errors.toLocaleString("en-GB")} failed`}
-        tone={errorTone}
-      />
-      <Card
-        label="Avg latency"
-        value={`${metrics.avg_latency_ms} ms`}
-        sub="per request"
-        tone="default"
-      />
+      <KpiCard label="Worst burn" value={`${worst.toFixed(1)}x`} good={worst < 10} hint="max burn rate" icon={<IconBolt />} />
     </div>
   );
 }

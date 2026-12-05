@@ -1,272 +1,157 @@
 /**
- * API layer — the ONLY place that talks to the backend (or the mock).
- * No UI code lives here. Pages and hooks call these 9 functions.
- *
- * Contract (verified against the real C# backend, 4 Dec 2026):
- * - Base URL from NEXT_PUBLIC_API_BASE, default http://localhost:8090.
- *   Never hardcoded anywhere else. :8080 is the commander's Go core.
- * - POST /payments: Idempotency-Key ONLY in the HTTP header (fresh UUID
- *   per submit). The body NEVER contains idempotency_key.
- * - Errors are always the nested envelope {error: {code, message}}.
- *   Callers decide from error.code and show error.message verbatim.
- * - The backend's payment object carries `psp` where the UI expects
- *   `method`, and sends no ledger_entries — toPayment() maps it.
- * - POST /admin/load takes { count, amount, concurrency } and returns
- *   { requested, completed, status_counts, elapsed_ms } — triggerLoad()
- *   maps that to the UI's { sent, success, failed }.
- * - POST /admin/config returns a Revision, not the config — callers must
- *   re-read GET /admin/config for the new pool size.
- * - Mock mode is DEFAULT ON (NEXT_PUBLIC_USE_MOCK !== "false").
- *   One-click override: the header toggle stores "live" / "mock" in
- *   localStorage ("kolapata-pay-mode") and isMockMode() reads it first,
- *   so switching needs no env change, no rebuild, no restart.
+ * API layer — talks directly to the incident-commander backend.
+ * Every request sends X-Role: operator; mutations also send Idempotency-Key.
  */
 import { ApiError } from "./errors";
-import {
-  mockCreatePayment,
-  mockGetConfig,
-  mockGetHealth,
-  mockGetMetrics,
-  mockGetPayment,
-  mockListPayments,
-  mockRefundPayment,
-  mockSetPoolSize,
-  mockTriggerLoad,
-} from "./mock";
-import type {
-  ConfigResponse,
-  CreatePaymentInput,
-  HealthResponse,
-  LoadResponse,
-  MetricsResponse,
-  Payment,
-  PaymentMethod,
-} from "./types";
-
+import type { HealthResponse, Incident, IncidentDetail, SendToAiResult, ServiceInfo } from "./types";
 
 export { ApiError };
 
+const BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://160.25.5.64:8080";
 
-const BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8090";
-
-/** One-click Live/Mock override (header toggle, no env change needed).
- *  The toggle stores "live" / "mock" in localStorage ("kolapata-pay-mode").
- *  isMockMode() reads it first and falls back to the env default, and every
- *  API function below calls isMockMode() per call — so a switch takes
- *  effect on the very next request. */
-const MODE_KEY = "kolapata-pay-mode";
-const ENV_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
-
-
-export function isMockMode(): boolean {
-  if (typeof window !== "undefined") {
-    const saved = window.localStorage.getItem(MODE_KEY);
-    if (saved === "live") return false;
-    if (saved === "mock") return true;
-  }
-  return ENV_MOCK;
-}
-
-
-export function setMode(mode: "live" | "mock"): void {
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(MODE_KEY, mode);
-  }
-}
-
+export const COMMANDER_UI = "http://160.25.5.64";
 
 export function apiBase(): string {
   return BASE;
 }
 
+export function incidentUrl(id: string): string {
+  return `${COMMANDER_UI}/incidents/${encodeURIComponent(id)}`;
+}
+
+export const ISSUE_REPO = "tect0nic-official/mu-ai-builders-hackathon-2026";
+
+/** GitHub issue search URL that finds the auto-filed issue by incident id. */
+export function issueSearchUrl(id: string): string {
+  return `https://github.com/${ISSUE_REPO}/issues?q=${encodeURIComponent(`is:issue ${id} in:title`)}`;
+}
+
+/** Statuses for which an issue is auto-filed. */
+export function hasIssue(status: string): boolean {
+  return status === "NEEDS_REVIEW" || status === "ESCALATED";
+}
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${BASE}${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+      headers: { "X-Role": "operator", ...(init?.headers ?? {}) },
     });
   } catch {
-    throw new ApiError(
-      0,
-      "NETWORK_ERROR",
-      `Backend unreachable — is the gateway running on ${BASE}?`,
-    );
+    throw new ApiError(0, "NETWORK_ERROR", `Backend unreachable — is the commander running on ${BASE}?`);
   }
   const data = (await res.json().catch(() => ({}))) as {
-    error?: { code?: string; message?: string };
+    error?: { code?: string; message?: string } | string;
+    message?: string;
   };
   if (!res.ok) {
+    const e = data?.error;
     throw new ApiError(
       res.status,
-      data?.error?.code ?? "UNKNOWN_ERROR",
-      data?.error?.message ?? `Request failed (${res.status})`,
+      (typeof e === "object" && e?.code) || "UNKNOWN_ERROR",
+      (typeof e === "object" ? e?.message : e) ?? data?.message ?? `Request failed (${res.status})`,
     );
   }
   return data as T;
 }
 
-
-/**
- * Normalize a backend payment object to the UI's Payment shape.
- * The real backend returns `psp` (PayA/PayB, chosen by its mock PSP) where
- * the UI reads `method`, and it never sends ledger_entries.
- */
-function toPayment(raw: Record<string, unknown>): Payment {
-  return {
-    id: String(raw.id ?? ""),
-    payer_account: String(raw.payer_account ?? ""),
-    payee_account: String(raw.payee_account ?? ""),
-    amount: Number(raw.amount ?? 0),
-    currency: String(raw.currency ?? "BDT"),
-    method: (raw.psp as PaymentMethod | undefined) ?? "PayA",
-    status: raw.status as Payment["status"],
-    created_at: String(raw.created_at ?? ""),
-    ledger_entries: Array.isArray(raw.ledger_entries)
-      ? (raw.ledger_entries as Payment["ledger_entries"])
-      : undefined,
-  };
-}
-
-
-export async function createPayment(input: CreatePaymentInput): Promise<Payment> {
-  if (isMockMode()) return mockCreatePayment(input);
-  const raw = await req<Record<string, unknown>>("/payments", {
-    method: "POST",
-    headers: { "Idempotency-Key": crypto.randomUUID() },
-    body: JSON.stringify(input),
-  });
-  return toPayment(raw);
-}
-
-
-export async function listPayments(
-  limit = 50,
-  status?: string,
-): Promise<{ payments: Payment[]; total: number }> {
-  if (isMockMode()) return mockListPayments(limit, status);
-  const params = new URLSearchParams({ limit: String(limit) });
-  if (status) params.set("status", status);
-  const data = await req<{
-    payments: Record<string, unknown>[];
-    total: number;
-  }>(`/payments?${params}`);
-  return { payments: data.payments.map(toPayment), total: data.total };
-}
-
-
-export async function getPayment(id: string): Promise<Payment> {
-  if (isMockMode()) return mockGetPayment(id);
-  const raw = await req<Record<string, unknown>>(
-    `/payments/${encodeURIComponent(id)}`,
-  );
-  return toPayment(raw);
-}
-
-
-export async function refundPayment(id: string): Promise<Payment> {
-  if (isMockMode()) return mockRefundPayment(id);
-  const raw = await req<Record<string, unknown>>(
-    `/payments/${encodeURIComponent(id)}/refund`,
-    {
-      method: "POST",
-    },
-  );
-  return toPayment(raw);
-}
-
-
-export async function getHealth(): Promise<HealthResponse> {
-  if (isMockMode()) return mockGetHealth();
+export function getHealth(): Promise<HealthResponse> {
   return req<HealthResponse>("/health");
 }
 
-
-export async function getMetrics(): Promise<MetricsResponse> {
-  if (isMockMode()) return mockGetMetrics();
-  return req<MetricsResponse>("/metrics.json");
+export function getServices(): Promise<ServiceInfo[]> {
+  return req<ServiceInfo[]>("/services");
 }
 
-
-export async function getConfig(): Promise<ConfigResponse> {
-  if (isMockMode()) return mockGetConfig();
-  return req<ConfigResponse>("/admin/config");
+export function listIncidents(): Promise<Incident[]> {
+  return req<Incident[]>("/incidents");
 }
 
-
-export async function setPoolSize(n: number): Promise<ConfigResponse> {
-  if (isMockMode()) return mockSetPoolSize(n);
-  // Field is ledger_pool_size — NOT pool_size.
-  // NOTE: the real backend returns a Revision here, not the config —
-  // callers must re-read GET /admin/config for the new pool size.
-  return req<ConfigResponse>("/admin/config", {
-    method: "POST",
-    body: JSON.stringify({ ledger_pool_size: n }),
-  });
+export function getIncident(id: string): Promise<IncidentDetail> {
+  return req<IncidentDetail>(`/incidents/${encodeURIComponent(id)}`);
 }
 
-
-/**
- * Trigger the burst on the BACKEND. The UI never loops POST /payments
- * itself — the browser opens only ~6 concurrent connections per host,
- * so a browser burst would be fake.
- *
- * Backend contract (verified in the C# code): POST /admin/load takes
- * { count, amount, concurrency } (missing fields default to 200 / 10 / 50)
- * and returns { requested, completed, status_counts, elapsed_ms }.
- * That shape is mapped here to the UI's { sent, success, failed }.
- */
-export async function triggerLoad(
-  requests = 200,
-  concurrency = 50,
-): Promise<LoadResponse> {
-  if (isMockMode()) return mockTriggerLoad(requests, concurrency);
-  const data = await req<{
-    requested: number;
-    completed: number;
-    status_counts: Record<string, number>;
-    elapsed_ms: number;
-  }>("/admin/load", {
-    method: "POST",
-    body: JSON.stringify({ count: requests, amount: 10, concurrency }),
-  });
-  const counts = data.status_counts ?? {};
+function buildKolapataFixture(opts?: { errorPct?: number; poolFrom?: string; poolTo?: string; title?: string }) {
+  const now = Date.now();
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const start = now - 5 * 60_000;
+  const ROWS = 120;
+  const rows: Array<[string, string, string, string, number, boolean, boolean, number]> = [];
+  for (let i = 0; i < ROWS; i++) {
+    const t = start + Math.floor((i * (now - start)) / ROWS);
+    const error = Math.random() < (opts?.errorPct ?? 0.6);
+    const latency = error ? 800 + Math.floor(Math.random() * 1700) : 40 + Math.floor(Math.random() * 160);
+    rows.push([iso(t), "/v1/payments/charge", "payments-api", error ? "error" : "ok", 1, false, false, latency]);
+  }
+  const edge = "gateway-edge";
   return {
-    sent: data.requested ?? 0,
-    success: counts["201"] ?? 0,
-    failed: (counts["503"] ?? 0) + (counts["ERR"] ?? 0),
+    scenario: "Kolapata",
+    title: opts?.title ?? "Kolapata Pay live demo",
+    window: { start: iso(start), end: iso(now), requests_per_second: 1, step_seconds: 1 },
+    context: {
+      edge_path: edge,
+      decision_time: iso(now),
+      services: ["gateway-edge", "payments-api", "ledger-service"].map((id) => ({
+        id,
+        owner: "kolapata-pay",
+        edge_path: edge,
+      })),
+    },
+    request_observations: {
+      columns: ["timestamp", "route", "service", "outcome", "attempt_number", "is_canary", "mesh_rejected", "latency_ms"],
+      rows,
+    },
+    metric_series: [],
+    log_lines: [],
+    trace_spans: [],
+    config_revisions: [
+      {
+        id: "CFG-900",
+        repository: "kolapata/infra",
+        path: "mesh/ledger.yaml",
+        object_kind: "DestinationRule",
+        object_name: "ledger-service",
+        field: "trafficPolicy.connectionPool.tcp.maxConnections",
+        previous_value: opts?.poolFrom ?? "200",
+        current_value: opts?.poolTo ?? "20",
+        commit_sha: "d1ff00d",
+        author: "boss@kolapata.example",
+        committed_at: iso(start),
+        is_emergency: false,
+        merged_at: iso(now),
+        synced_at: iso(now),
+        source: "gitops",
+        merged_by: "boss@kolapata.example",
+        verb: "update",
+        unsigned: false,
+      },
+    ],
   };
 }
 
-
-/**
- * Send the latest emitted fixture to the AI commander.
- * Backend contract: POST /admin/send-to-ai (no body) reads
- * fixtures/scenario-Kolapata.compact.json and POSTs it to the
- * commander at POST /scenarios/Kolapata/run. Returns what the
- * commander answered. No mock branch on purpose: in mock mode
- * there is no real fixture, so the button is hidden instead
- * of faking a send (see DemoPanel).
- */
-export async function sendToAi(): Promise<{
-  sent: boolean;
-  commander_status?: number;
-  commander_url?: string;
-  fixture_bytes?: number;
-  commander_body?: string;
-  message?: string;
-}> {
-  if (isMockMode()) {
-    return { sent: false, message: "Mock mode — live backend lagbe" };
-  }
-  return req<{
-    sent: boolean;
-    commander_status?: number;
-    commander_url?: string;
-    fixture_bytes?: number;
-    commander_body?: string;
-  }>("/admin/send-to-ai", {
+/** Build the Kolapata fixture client-side and run it through the commander. */
+export async function sendToAi(): Promise<SendToAiResult> {
+  const inc = await req<Incident>("/scenarios/Kolapata/run", {
     method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID(), "Content-Type": "application/json" },
+    body: JSON.stringify(buildKolapataFixture()),
   });
+  return { id: inc.id, status: inc.status, severity: inc.severity };
+}
+
+export type ScenarioKind = "pool_exhaustion" | "recover" | "latency_spike";
+export async function triggerScenario(kind: ScenarioKind): Promise<SendToAiResult> {
+  const opts =
+    kind === "recover"
+      ? { errorPct: 0.02, poolFrom: "20", poolTo: "200", title: "Recover: pool 20 -> 200" }
+      : kind === "latency_spike"
+        ? { errorPct: 0.3, poolFrom: "200", poolTo: "50", title: "Latency spike" }
+        : { errorPct: 0.65, poolFrom: "200", poolTo: "20", title: "Ledger pool exhaustion 200 -> 20" };
+  const inc = await req<Incident>("/scenarios/Kolapata/run", {
+    method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID(), "Content-Type": "application/json" },
+    body: JSON.stringify(buildKolapataFixture(opts)),
+  });
+  return { id: inc.id, status: inc.status, severity: inc.severity };
 }
