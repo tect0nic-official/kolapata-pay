@@ -3,124 +3,81 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  IconActivity,
-  IconCard,
-  IconChevronLeft,
-  IconDots,
-  IconGrid,
-  IconHeart,
-  IconPlus,
-  IconSettings,
-} from "./Icons";
+  LayoutDashboard,
+  Route,
+  CreditCard,
+  Send,
+  ArrowDownLeft,
+  Wallet,
+  Users,
+  Settings,
+  LogOut,
+} from "lucide-react";
 
-type Item = {
-  href?: string;
-  label: string;
-  icon: typeof IconGrid;
-  badge?: string;
-  disabled?: boolean;
-  trailing?: "dots" | "plus";
-};
-
-const GROUPS: Array<{ label: string; items: Item[] }> = [
-  {
-    label: "Monitor",
-    items: [{ href: "/dashboard", label: "Live dashboard", icon: IconActivity, trailing: "dots" }],
-  },
-  {
-    label: "Catalog",
-    items: [{ href: "/payments", label: "Incidents", icon: IconCard, trailing: "plus" }],
-  },
-  {
-    label: "Performance",
-    items: [
-      { label: "Service health", icon: IconHeart, badge: "NEW", disabled: true },
-      { label: "Error budgets", icon: IconGrid, disabled: true },
-    ],
-  },
+const navItems = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/dashboard/journey", label: "Payment Journey", icon: Route },
+  { href: "/dashboard/payments", label: "Payments", icon: CreditCard },
+  { href: "/dashboard/send", label: "Send Money", icon: Send },
+  { href: "/dashboard/request", label: "Request Money", icon: ArrowDownLeft },
+  { href: "/dashboard/wallet", label: "Wallet", icon: Wallet },
+  { href: "/dashboard/contacts", label: "Contacts", icon: Users },
+  { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
-/** Left navigation (Sellora style). Client component only to highlight the active route. */
 export default function Sidebar() {
-  const pathname = usePathname() ?? "";
-  const isActive = (href?: string) =>
-    !!href && (pathname === href || pathname.startsWith(href + "/"));
+  const pathname = usePathname();
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-slate-200 bg-white px-3 py-4 md:flex">
-      <div className="flex items-center justify-between px-2">
-        <Link href="/dashboard" className="flex items-center gap-2.5">
-          <span
-            aria-hidden
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500 text-base font-bold text-white"
-          >
-            ৳
-          </span>
-          <span className="text-[15px] font-semibold tracking-tight text-slate-900">Kolapata Pay</span>
-        </Link>
-        <button
-          type="button"
-          aria-label="Collapse sidebar"
-          className="rounded-md p-1 text-slate-400 hover:bg-slate-50 hover:text-slate-600"
-        >
-          <IconChevronLeft width={16} height={16} />
-        </button>
-      </div>
-
-      <nav aria-label="Primary" className="mt-6 flex-1 space-y-5 overflow-y-auto">
-        {GROUPS.map((g) => (
-          <div key={g.label}>
-            <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{g.label}</p>
-            <div className="mt-1.5 space-y-0.5">
-              {g.items.map((it) => {
-                const active = isActive(it.href);
-                const Icon = it.icon;
-                const cls = `group flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
-                  active
-                    ? "bg-slate-100 text-slate-900"
-                    : it.disabled
-                      ? "cursor-not-allowed text-slate-400"
-                      : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                }`;
-                const inner = (
-                  <>
-                    <Icon width={16} height={16} className={active ? "text-orange-500" : "text-slate-400"} />
-                    <span className="flex-1 truncate">{it.label}</span>
-                    {it.badge && (
-                      <span className="rounded-full bg-orange-100 px-1.5 py-px text-[9px] font-bold text-orange-700">
-                        {it.badge}
-                      </span>
-                    )}
-                    {it.trailing === "dots" && (
-                      <IconDots width={14} height={14} className="text-slate-300 opacity-0 group-hover:opacity-100" />
-                    )}
-                    {it.trailing === "plus" && (
-                      <IconPlus width={14} height={14} className="text-slate-300 opacity-0 group-hover:opacity-100" />
-                    )}
-                  </>
-                );
-                return it.href && !it.disabled ? (
-                  <Link key={it.label} href={it.href} aria-current={active ? "page" : undefined} className={cls}>
-                    {inner}
-                  </Link>
-                ) : (
-                  <span key={it.label} aria-disabled="true" className={cls}>
-                    {inner}
-                  </span>
-                );
-              })}
-            </div>
+    <aside className="w-64 shrink-0 border-r border-border bg-card">
+      <div className="flex h-full flex-col">
+        <div className="flex items-center gap-2 border-b border-border px-6 py-5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-lg font-bold text-primary-foreground">
+            K
           </div>
-        ))}
-      </nav>
+          <div>
+            <p className="text-sm font-bold leading-none">Kolapata Pay</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Fictional payments
+            </p>
+          </div>
+        </div>
 
-      <a
-        href="#settings"
-        className="mt-2 flex items-center gap-2.5 rounded-md border-t border-slate-100 px-3 py-2.5 text-[13px] font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-      >
-        <IconSettings width={16} height={16} className="text-slate-400" />
-        Settings
-      </a>
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              pathname === item.href ||
+              (item.href !== "/dashboard" &&
+                pathname.startsWith(item.href));
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-border p-3">
+          <button
+            type="button"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign out
+          </button>
+        </div>
+      </div>
     </aside>
   );
 }
