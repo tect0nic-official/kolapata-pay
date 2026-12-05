@@ -72,7 +72,7 @@ export function getIncident(id: string): Promise<IncidentDetail> {
   return req<IncidentDetail>(`/incidents/${encodeURIComponent(id)}`);
 }
 
-function buildKolapataFixture() {
+function buildKolapataFixture(opts?: { errorPct?: number; poolFrom?: string; poolTo?: string; title?: string }) {
   const now = Date.now();
   const iso = (ms: number) => new Date(ms).toISOString();
   const start = now - 5 * 60_000;
@@ -80,14 +80,14 @@ function buildKolapataFixture() {
   const rows: Array<[string, string, string, string, number, boolean, boolean, number]> = [];
   for (let i = 0; i < ROWS; i++) {
     const t = start + Math.floor((i * (now - start)) / ROWS);
-    const error = Math.random() < 0.6;
+    const error = Math.random() < (opts?.errorPct ?? 0.6);
     const latency = error ? 800 + Math.floor(Math.random() * 1700) : 40 + Math.floor(Math.random() * 160);
     rows.push([iso(t), "/v1/payments/charge", "payments-api", error ? "error" : "ok", 1, false, false, latency]);
   }
   const edge = "gateway-edge";
   return {
     scenario: "Kolapata",
-    title: "Kolapata Pay live demo",
+    title: opts?.title ?? "Kolapata Pay live demo",
     window: { start: iso(start), end: iso(now), requests_per_second: 1, step_seconds: 1 },
     context: {
       edge_path: edge,
@@ -113,8 +113,8 @@ function buildKolapataFixture() {
         object_kind: "DestinationRule",
         object_name: "ledger-service",
         field: "trafficPolicy.connectionPool.tcp.maxConnections",
-        previous_value: "200",
-        current_value: "20",
+        previous_value: opts?.poolFrom ?? "200",
+        current_value: opts?.poolTo ?? "20",
         commit_sha: "d1ff00d",
         author: "boss@kolapata.example",
         committed_at: iso(start),
@@ -136,6 +136,22 @@ export async function sendToAi(): Promise<SendToAiResult> {
     method: "POST",
     headers: { "Idempotency-Key": crypto.randomUUID(), "Content-Type": "application/json" },
     body: JSON.stringify(buildKolapataFixture()),
+  });
+  return { id: inc.id, status: inc.status, severity: inc.severity };
+}
+
+export type ScenarioKind = "pool_exhaustion" | "recover" | "latency_spike";
+export async function triggerScenario(kind: ScenarioKind): Promise<SendToAiResult> {
+  const opts =
+    kind === "recover"
+      ? { errorPct: 0.02, poolFrom: "20", poolTo: "200", title: "Recover: pool 20 -> 200" }
+      : kind === "latency_spike"
+        ? { errorPct: 0.3, poolFrom: "200", poolTo: "50", title: "Latency spike" }
+        : { errorPct: 0.65, poolFrom: "200", poolTo: "20", title: "Ledger pool exhaustion 200 -> 20" };
+  const inc = await req<Incident>("/scenarios/Kolapata/run", {
+    method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID(), "Content-Type": "application/json" },
+    body: JSON.stringify(buildKolapataFixture(opts)),
   });
   return { id: inc.id, status: inc.status, severity: inc.severity };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import DemoPanel from "../../components/DemoPanel";
+import ScenarioPanel from "../../components/ScenarioPanel";
 import ErrorChart from "../../components/ErrorChart";
 import StatsHeader from "../../components/StatsHeader";
 import MetricsCards from "../../components/MetricsCards";
@@ -121,6 +122,7 @@ export default function DashboardPage() {
       </div>
 
       <DemoPanel onSent={refresh} />
+      <ScenarioPanel />
     </div>
   );
 }
