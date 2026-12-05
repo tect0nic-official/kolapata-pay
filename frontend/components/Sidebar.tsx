@@ -17,7 +17,7 @@ import {
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/journey", label: "Payment Journey", icon: Route },
-  { href: "/dashboard/payments", label: "Payments", icon: CreditCard },
+  { href: "/payments", label: "Payments", icon: CreditCard },
   { href: "/dashboard/send", label: "Send Money", icon: Send },
   { href: "/dashboard/request", label: "Request Money", icon: ArrowDownLeft },
   { href: "/dashboard/wallet", label: "Wallet", icon: Wallet },
