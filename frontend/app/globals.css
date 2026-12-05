@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f7fb;
+  --background: #f7f7f8;
   --foreground: #0f172a;
-  --accent: #4f46e5;
+  --accent: #ea580c;
 }
 
 html {
@@ -22,7 +22,7 @@ body {
 }
 
 ::selection {
-  background: #e0e7ff;
+  background: #ffedd5;
 }
 
 /* Recharts tooltip polish */

@@ -28,7 +28,7 @@ export default function StatsHeader({ incidents }: { incidents: Incident[] }) {
     <div className="flex flex-wrap items-center justify-between gap-6 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
       <div className="flex items-center gap-8">
         {stat("Total", total, "text-slate-900")}
-        {stat("Active", active, "text-indigo-600")}
+        {stat("Active", active, "text-orange-600")}
         {stat("Needs review / escalated", review, review > 0 ? "text-red-600" : "text-slate-900")}
       </div>
       <div className="flex items-center gap-3">
@@ -41,10 +41,10 @@ export default function StatsHeader({ incidents }: { incidents: Incident[] }) {
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Error rate of last incidents" className="max-w-full">
           <line x1="0" y1={H - 1} x2={W} y2={H - 1} stroke="#e2e8f0" />
           {pts.length > 1 && (
-            <polyline points={pts.join(" ")} fill="none" stroke="#4f46e5" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+            <polyline points={pts.join(" ")} fill="none" stroke="#ea580c" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           )}
           {pts.length > 0 && (
-            <circle cx={pts[pts.length - 1].split(",")[0]} cy={pts[pts.length - 1].split(",")[1]} r="3" fill="#4f46e5" />
+            <circle cx={pts[pts.length - 1].split(",")[0]} cy={pts[pts.length - 1].split(",")[1]} r="3" fill="#ea580c" />
           )}
         </svg>
       </div>

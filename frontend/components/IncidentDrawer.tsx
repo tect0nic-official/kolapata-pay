@@ -148,7 +148,7 @@ export default function IncidentDrawer({ id, onClose }: { id: string; onClose: (
                     </div>
                     <div className="font-mono text-xs">
                       <span className="text-slate-500">{fmt(a.previous_value)}</span>
-                      <span className="mx-1.5 text-indigo-600">→</span>
+                      <span className="mx-1.5 text-orange-600">→</span>
                       <span className="font-semibold text-slate-900">{fmt(a.current_value)}</span>
                     </div>
                     <div className="flex flex-wrap gap-x-4 text-xs text-slate-500">
@@ -177,7 +177,7 @@ export default function IncidentDrawer({ id, onClose }: { id: string; onClose: (
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-medium text-slate-800">{fmt(ev.label)}</span>
                           {ev.kind && (
-                            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                            <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-medium text-orange-700">
                               {ev.kind}
                             </span>
                           )}
@@ -208,7 +208,7 @@ export default function IncidentDrawer({ id, onClose }: { id: string; onClose: (
             href={incidentUrl(id)}
             target="_blank"
             rel="noreferrer"
-            className="text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+            className="text-sm font-medium text-orange-600 hover:text-orange-700 hover:underline"
           >
             Open in commander ↗
           </a>

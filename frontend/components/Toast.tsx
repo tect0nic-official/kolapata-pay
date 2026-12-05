@@ -24,7 +24,7 @@ export default function Toast({ toast, onClose }: { toast: ToastData; onClose: (
       <div className="flex items-start gap-3">
         <span
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-            ok ? "bg-indigo-50 text-indigo-600" : "bg-red-50 text-red-600"
+            ok ? "bg-orange-50 text-orange-600" : "bg-red-50 text-red-600"
           }`}
         >
           {ok ? <IconCheck width={16} height={16} /> : <IconAlert width={16} height={16} />}
@@ -44,7 +44,7 @@ export default function Toast({ toast, onClose }: { toast: ToastData; onClose: (
                   href={toast.incidentHref}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-black"
                 >
                   Open incident
                 </a>

@@ -95,7 +95,7 @@ export default function DashboardPage() {
       )}
 
       {/* Service health — three separate dots from the services map */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgb(15_23_42/0.04)]">
         <h2 className="text-sm font-semibold text-slate-900">Service health</h2>
         <div className="mt-3 flex flex-wrap gap-6">
           {services.length === 0 ? (

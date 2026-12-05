@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Sidebar from "../components/Sidebar";
+import TopBar from "../components/TopBar";
+import { SearchProvider } from "../components/SearchContext";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -31,35 +33,17 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} bg-slate-50 text-slate-900 antialiased`}
       >
+        <SearchProvider>
         <div className="flex min-h-screen">
           <Sidebar />
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/80 px-4 py-3 backdrop-blur sm:px-8">
-              <a href="/dashboard" className="flex items-center gap-2 md:hidden">
-                <span
-                  aria-hidden
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white"
-                >
-                  ৳
-                </span>
-                <span className="font-semibold tracking-tight">Kolapata Pay</span>
-              </a>
-              <span className="hidden text-sm text-slate-500 md:block">
-                Kolapata Pay
-                <span className="mx-2 text-slate-300">/</span>
-                Admin
-              </span>
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-                  DEMO · FICTIONAL
-                </span>
-              </div>
-            </header>
+            <TopBar />
             <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-8 sm:px-8">
               {children}
             </main>
           </div>
         </div>
+        </SearchProvider>
       </body>
     </html>
   );

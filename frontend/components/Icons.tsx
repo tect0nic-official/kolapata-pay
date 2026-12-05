@@ -78,3 +78,30 @@ export const IconGithub = (p: P) => (
 export const IconClose = (p: P) => (
   <Svg {...p}><path d="M6 6l12 12M18 6L6 18" /></Svg>
 );
+export const IconBell = (p: P) => (
+  <Svg {...p}><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10.3 20a2 2 0 0 0 3.4 0" /></Svg>
+);
+export const IconChat = (p: P) => (
+  <Svg {...p}><path d="M21 12a8 8 0 0 1-11.6 7.1L3 20.5l1.5-4.9A8 8 0 1 1 21 12Z" /></Svg>
+);
+export const IconCaretUp = (p: P) => (
+  <Svg {...p}><path d="m7 14 5-5 5 5" /></Svg>
+);
+export const IconCaretDown = (p: P) => (
+  <Svg {...p}><path d="m7 10 5 5 5-5" /></Svg>
+);
+export const IconDownload = (p: P) => (
+  <Svg {...p}><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M4 20h16" /></Svg>
+);
+export const IconDots = (p: P) => (
+  <Svg {...p}><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></Svg>
+);
+export const IconPlus = (p: P) => (
+  <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>
+);
+export const IconSettings = (p: P) => (
+  <Svg {...p}><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" /></Svg>
+);
+export const IconHeart = (p: P) => (
+  <Svg {...p}><path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.3 12 20 12 20Z" /></Svg>
+);

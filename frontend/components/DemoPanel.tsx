@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ApiError, incidentUrl, issueSearchUrl, sendToAi } from "../lib/api";
+import { IconSend } from "./Icons";
 import Toast, { type ToastData } from "./Toast";
 
 /** Demo control panel — "Send to AI" builds the Kolapata fixture client-side
@@ -42,8 +43,9 @@ export default function DemoPanel({ onSent }: { onSent?: () => void }) {
         <button
           onClick={send}
           disabled={busy}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-black disabled:cursor-not-allowed disabled:opacity-40"
         >
+          <IconSend width={15} height={15} />
           {busy ? "Sending…" : "Send to AI"}
         </button>
       </div>

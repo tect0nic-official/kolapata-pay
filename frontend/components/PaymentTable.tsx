@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { hasIssue, issueSearchUrl } from "../lib/api";
 import type { Incident } from "../lib/types";
-import { IconAlert, IconCard, IconChevronLeft, IconChevronRight, IconClock, IconGithub, IconSearch, IconTag, IconUser } from "./Icons";
+import { IconCard, IconCaretDown, IconCaretUp, IconChevronLeft, IconChevronRight, IconDownload, IconGithub } from "./Icons";
+import { useSearch } from "./SearchContext";
 import IncidentDrawer from "./IncidentDrawer";
 import StatusBadge from "./StatusBadge";
 
@@ -18,12 +19,49 @@ export function formatTime(iso: string): string {
 
 const PAGE_SIZE = 10;
 
+type SortKey = "created" | "severity" | "status" | "service";
+
+function sortValue(p: Incident, key: SortKey): string {
+  return key === "created" ? String(p.created_at) : key === "severity" ? p.severity : key === "status" ? p.status : p.service;
+}
+
+function SortTh({
+  label,
+  k,
+  sort,
+  onSort,
+  className = "",
+}: {
+  label: string;
+  k?: SortKey;
+  sort: { key: SortKey; dir: "asc" | "desc" } | null;
+  onSort: (k: SortKey) => void;
+  className?: string;
+}) {
+  const on = k && sort?.key === k;
+  return (
+    <th className={`px-4 py-2.5 font-medium ${className}`} aria-sort={on ? (sort!.dir === "asc" ? "ascending" : "descending") : undefined}>
+      {k ? (
+        <button type="button" onClick={() => onSort(k)} className="inline-flex items-center gap-1 hover:text-slate-700">
+          {label}
+          <span className="flex flex-col -space-y-1.5">
+            <IconCaretUp width={10} height={10} className={on && sort!.dir === "asc" ? "text-slate-800" : "text-slate-300"} />
+            <IconCaretDown width={10} height={10} className={on && sort!.dir === "desc" ? "text-slate-800" : "text-slate-300"} />
+          </span>
+        </button>
+      ) : (
+        label
+      )}
+    </th>
+  );
+}
+
 function Avatar({ name }: { name: string }) {
   const letter = (name[0] ?? "?").toUpperCase();
   return (
     <span
       aria-hidden
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-600"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-50 text-xs font-semibold text-orange-600"
     >
       {letter}
     </span>
@@ -33,20 +71,27 @@ function Avatar({ name }: { name: string }) {
 /** Incident catalog table. Presentation only — takes data as props, never calls the API.
  *  Search + pagination are local to the rows it is given. */
 export default function PaymentTable({ incidents }: { incidents: Incident[] }) {
-  const [query, setQuery] = useState("");
+  const { query } = useSearch();
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" } | null>(null);
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return incidents;
-    return incidents.filter((p) =>
-      [p.id, p.service, p.status]
-        .join(" ")
-        .toLowerCase()
-        .includes(q),
-    );
-  }, [incidents, query]);
+    const base = !q
+      ? incidents
+      : incidents.filter((p) =>
+          [p.id, p.service, p.status, p.severity, p.scenario].join(" ").toLowerCase().includes(q),
+        );
+    if (!sort) return base;
+    const m = sort.dir === "asc" ? 1 : -1;
+    return [...base].sort((a, b) => m * sortValue(a, sort.key).localeCompare(sortValue(b, sort.key)));
+  }, [incidents, query, sort]);
+
+  const onSort = (key: SortKey) => {
+    setPage(1);
+    setSort((s) => (s?.key === key ? (s.dir === "asc" ? { key, dir: "desc" } : null) : { key, dir: "asc" }));
+  };
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
@@ -65,50 +110,33 @@ export default function PaymentTable({ incidents }: { incidents: Incident[] }) {
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
         <h2 className="text-base font-semibold text-slate-900">Incidents list</h2>
-        <div className="relative w-full max-w-xs">
-          <IconSearch
-            width={16}
-            height={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Search…"
-            aria-label="Search incidents"
-            className="w-full rounded-full border border-slate-200 bg-white py-2 pl-9 pr-4 text-sm outline-none placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-          />
-        </div>
+        <span className="text-xs text-slate-400">{filtered.length} results</span>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <thead className="bg-slate-50/70 text-xs text-slate-400">
             <tr>
-              <th className="w-10 py-3 pl-5">
-                <input type="checkbox" aria-label="Select all" className="h-4 w-4 rounded border-slate-300 accent-indigo-600" />
+              <th className="w-10 py-2.5 pl-5">
+                <input type="checkbox" aria-label="Select all" className="h-4 w-4 rounded border-slate-300 accent-orange-500" />
               </th>
-              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconCard width={13} height={13} />Incident</span></th>
-              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconUser width={13} height={13} />Service</span></th>
-              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconAlert width={13} height={13} />Severity</span></th>
-              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconTag width={13} height={13} />Status</span></th>
-              <th className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><IconClock width={13} height={13} />Created</span></th>
-              <th className="px-4 py-3 pr-5 text-right">Action</th>
+              <SortTh label="Incident" sort={sort} onSort={onSort} k="created" />
+              <SortTh label="Service" k="service" sort={sort} onSort={onSort} />
+              <SortTh label="Severity" k="severity" sort={sort} onSort={onSort} />
+              <SortTh label="Status" k="status" sort={sort} onSort={onSort} />
+              <SortTh label="Created" k="created" sort={sort} onSort={onSort} />
+              <SortTh label="Action" sort={sort} onSort={onSort} className="pr-5 text-right" />
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((p) => (
               <tr key={p.id} onClick={() => setOpenId(p.id)} className="cursor-pointer transition-colors hover:bg-slate-50/80">
                 <td className="py-3 pl-5" onClick={(e) => e.stopPropagation()}>
-                  <input type="checkbox" aria-label={`Select ${p.id}`} className="h-4 w-4 rounded border-slate-300 accent-indigo-600" />
+                  <input type="checkbox" aria-label={`Select ${p.id}`} className="h-4 w-4 rounded border-slate-300 accent-orange-600" />
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
                       <IconCard width={16} height={16} />
                     </span>
                     <div className="leading-tight">
@@ -149,8 +177,9 @@ export default function PaymentTable({ incidents }: { incidents: Incident[] }) {
                     <button
                       type="button"
                       onClick={() => setOpenId(p.id)}
-                      className="font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+                      className="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-slate-900"
                     >
+                      <IconDownload width={14} height={14} />
                       View
                     </button>
                   </div>
@@ -160,7 +189,7 @@ export default function PaymentTable({ incidents }: { incidents: Incident[] }) {
             {rows.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-5 py-10 text-center text-slate-400">
-                  No incidents match your search.
+                  No incidents match your filters.
                 </td>
               </tr>
             )}
@@ -194,7 +223,7 @@ export default function PaymentTable({ incidents }: { incidents: Incident[] }) {
                   aria-current={n === current ? "page" : undefined}
                   className={`h-8 min-w-8 rounded-lg px-2 text-sm font-medium ${
                     n === current
-                      ? "bg-indigo-600 text-white"
+                      ? "bg-slate-900 text-white"
                       : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
